@@ -1,0 +1,14 @@
+.logo {
+  font-family: var(--font-logo), cursive;
+  font-size: 32px;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.primary {
+  color: var(--color-primary);
+}
+
+.light {
+  color: #ffffff;
+}

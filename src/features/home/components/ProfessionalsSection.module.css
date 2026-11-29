@@ -1,0 +1,68 @@
+.section {
+  display: grid;
+  grid-template-columns: 614px minmax(0, 495px);
+  align-items: center;
+  justify-content: space-between;
+  gap: 48px;
+  margin-top: 132px;
+}
+
+.photo {
+  min-height: 482px;
+  border-radius: 24px 24px 90px 24px;
+  background:
+    url("/images/home/professionals.jpg") center / cover no-repeat,
+    linear-gradient(135deg, #d98a4b, #7b4a2d);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs-h2);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.lead {
+  margin: 24px 0 36px;
+  color: var(--color-muted);
+  font-size: 20px;
+  line-height: 1.4;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.item svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+@media (max-width: 1000px) {
+  .section {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 80px;
+  }
+
+  .photo {
+    min-height: 300px;
+  }
+
+  .title {
+    font-size: 28px;
+  }
+}

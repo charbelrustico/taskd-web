@@ -1,0 +1,48 @@
+.header {
+  padding: 37px 0 34px;
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  gap: 21px;
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 34px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-left: auto;
+}
+
+@media (max-width: 1000px) {
+  .header {
+    padding: 20px 0;
+  }
+
+  .nav {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .inner {
+    flex-wrap: wrap;
+    row-gap: 16px;
+  }
+
+  .actions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .actions > * {
+    flex: 1;
+  }
+}

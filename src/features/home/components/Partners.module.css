@@ -1,0 +1,37 @@
+.partners {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 24px 48px;
+  margin-top: 68px;
+}
+
+.label {
+  margin: 0;
+  color: var(--color-navy);
+  font-family: var(--font-archivo), var(--font-montserrat), system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px 48px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+}
+
+.logo {
+  width: auto;
+  object-fit: contain;
+}

@@ -1,0 +1,73 @@
+:root {
+  --color-bg: #fafafa;
+  --color-card: #ffffff;
+  --color-primary: #008fe3;
+  --color-primary-dark: #006fb3;
+  --color-navy: #001029;
+  --color-text: #292929;
+  --color-muted: #727272;
+  --color-placeholder: #9f9f9f;
+  --color-input-bg: #f2f2f2;
+  --color-input-border: #dfdfdf;
+  --color-error: #c0352b;
+  --color-error-bg: #fdecea;
+  --color-surface-blue: #edf8ff;
+  --color-surface-soft: #f3f9ff;
+  --color-success: #4caf50;
+  --color-warning: #fbc02d;
+  --color-danger: #e5493a;
+  --color-dark-blue: #1f5f88;
+  --color-chip: #f0f0f0;
+  --color-line: #e6e6e6;
+  --shadow-card: 0 2px 14px rgba(0, 16, 41, 0.06);
+
+  --fs-title: 35px;
+  --fs-subtitle: 20px;
+  --fs-label: 17px;
+  --fs-input: 15px;
+  --fs-button: 18px;
+  --fs-back: 18px;
+  --fs-h2: 35px;
+
+  --radius-card: 26px;
+  --radius-section: 16px;
+  --radius-field: 8px;
+  --field-height: 55px;
+  --field-gap: 36px;
+  --card-padding: 56px;
+  --page-padding: 75px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+@media (max-width: 1000px) {
+  :root {
+    --page-padding: 20px;
+  }
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-montserrat), system-ui, -apple-system, "Segoe UI", sans-serif;
+}
