@@ -1,0 +1,83 @@
+.lead {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  padding: 0;
+  margin-bottom: 10px;
+  color: var(--color-navy);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.budget {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) 20px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.currency {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  margin-top: 29px;
+  border-radius: var(--radius-field);
+  background: #4a4a4a;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.to {
+  align-self: center;
+  margin-top: 29px;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.tasks {
+  border: 1px dashed #c9d3dc;
+  box-shadow: none;
+}
+
+.tasksTitle {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.tasksEmpty {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 14px;
+}
+
+.add {
+  min-width: 220px;
+}
+
+@media (max-width: 700px) {
+  .budget {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .currency,
+  .to {
+    margin-top: 0;
+  }
+}

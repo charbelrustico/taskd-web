@@ -1,0 +1,55 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 860px;
+  margin: 0 auto;
+  padding-top: 48px;
+  padding-bottom: 48px;
+  text-align: center;
+}
+
+.medal {
+  position: relative;
+  width: 220px;
+  height: 220px;
+}
+
+.wreath,
+.badge {
+  position: absolute;
+  inset: 0;
+}
+
+.badge {
+  inset: 40px;
+}
+
+.label {
+  margin: 8px 0 0;
+  color: var(--color-muted);
+  font-size: 18px;
+}
+
+.score {
+  margin: 0;
+  font-size: 48px;
+  font-weight: 800;
+  color: var(--color-primary);
+}
+
+.text {
+  max-width: 560px;
+  margin: 8px 0 16px;
+  color: var(--color-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+}

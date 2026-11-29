@@ -1,0 +1,55 @@
+.card {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 40px;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.counter {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 300;
+}
+
+.counter strong {
+  font-weight: 800;
+}
+
+.counter span {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 560px;
+  margin: 24px auto 0;
+}
+
+.question {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.next {
+  min-width: 208px;
+  margin-top: 16px;
+}
