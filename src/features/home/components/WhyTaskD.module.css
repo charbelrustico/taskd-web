@@ -1,0 +1,74 @@
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 655px) minmax(0, 1fr);
+  align-items: center;
+  gap: 0;
+  margin-top: 68px;
+  scroll-margin-top: 24px;
+}
+
+.card {
+  padding: 50px 75px 56px;
+  border: 1px solid #e6f1fa;
+  border-radius: var(--radius-section);
+  background: linear-gradient(180deg, #ffffff 0%, var(--color-surface-soft) 100%);
+}
+
+.title {
+  margin: 0 0 56px;
+  max-width: 504px;
+  font-size: var(--fs-h2);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.itemTitle {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0 0 12px;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.itemText {
+  margin: 0;
+  padding-left: 44px;
+  max-width: 482px;
+  color: var(--color-muted);
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.illustration {
+  min-height: 632px;
+  background: url("/images/home/why-taskd.png") center / contain no-repeat;
+}
+
+@media (max-width: 1000px) {
+  .section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .card {
+    padding: 32px 24px;
+  }
+
+  .title {
+    font-size: 28px;
+    margin-bottom: 32px;
+  }
+
+  .illustration {
+    min-height: 320px;
+  }
+}

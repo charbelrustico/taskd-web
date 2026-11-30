@@ -1,0 +1,42 @@
+.strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 40px;
+  min-height: 152px;
+  margin-top: 53px;
+  padding: 24px 75px;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-section);
+  background: var(--color-surface-blue);
+}
+
+.title {
+  margin: 0;
+  max-width: 598px;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.cta {
+  width: 401px;
+  max-width: 100%;
+  flex: none;
+}
+
+@media (max-width: 1000px) {
+  .strip {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 28px 24px;
+  }
+
+  .title {
+    font-size: 22px;
+  }
+
+  .cta {
+    width: 100%;
+  }
+}

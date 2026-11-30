@@ -1,0 +1,25 @@
+.textarea {
+  width: 100%;
+  min-height: 160px;
+  padding: 16px;
+  border: 1px solid #d9d9d9;
+  border-radius: var(--radius-field);
+  background: var(--color-card);
+  color: var(--color-text);
+  font: 500 14px/1.6 var(--font-montserrat), system-ui, sans-serif;
+  resize: vertical;
+}
+
+.textarea::placeholder {
+  color: var(--color-placeholder);
+}
+
+.textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(0, 143, 227, 0.15);
+}
+
+.textarea[aria-invalid="true"] {
+  border-color: var(--color-error);
+}

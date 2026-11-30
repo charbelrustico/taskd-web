@@ -1,0 +1,57 @@
+import { CandidateCard } from "@/components/CandidateCard";
+import { formatBudget, formatDate } from "@/lib/format";
+import { Card } from "@/ui/Card";
+import { Chip } from "@/ui/Chip";
+import { Icon } from "@/ui/Icon";
+import { Picture } from "@/ui/Picture";
+import type { TaskWithCandidates } from "../api";
+import styles from "./TaskCandidates.module.css";
+
+type TaskCandidatesProps = { task: TaskWithCandidates };
+
+export function TaskCandidates({ task }: TaskCandidatesProps) {
+  return (
+    <div className={styles.wrapper}>
+      <Card highlighted padding="lg" as="article" className={styles.task}>
+        <Picture src={task.thumbnail} className={styles.thumbnail} />
+        <div className={styles.main}>
+          <h2 className={styles.title}>{task.title}</h2>
+          <p className={styles.description}>{task.description}</p>
+          <ul className={styles.skills} aria-label="Compétences">
+            {task.skills.map((skill) => (
+              <li key={skill}>
+                <Chip tone="outline">{skill}</Chip>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <aside className={styles.side}>
+          <p className={styles.budget}>
+            <Icon name="bookmark" size={16} />
+            {formatBudget(task.budgetMin, task.budgetMax, task.currency)}
+          </p>
+          <p className={styles.deadline}>
+            <span>
+              <Icon name="clock" size={14} /> Deadline de tâche
+            </span>
+            <strong>{formatDate(task.deadline)}</strong>
+          </p>
+        </aside>
+      </Card>
+
+      {task.candidates.length === 0 ? (
+        <Card padding="lg" className={styles.empty}>
+          <p>Aucun candidat pour cette tâche pour le moment.</p>
+        </Card>
+      ) : (
+        <ul className={styles.grid} aria-label="Candidats">
+          {task.candidates.map((candidate) => (
+            <li key={candidate.id}>
+              <CandidateCard candidate={candidate} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,40 @@
+.banner {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 32px;
+  min-height: 413px;
+  margin-top: 132px;
+  padding: 48px 75px;
+  border-radius: var(--radius-section);
+  color: #ffffff;
+  background:
+    linear-gradient(90deg, rgba(0, 16, 41, 0.95) 0%, rgba(0, 41, 92, 0.8) 55%, rgba(0, 110, 190, 0.75) 100%),
+    url("/images/home/action-banner.jpg") center / cover no-repeat,
+    #001029;
+}
+
+.title {
+  margin: 0;
+  max-width: 713px;
+  font-size: 45px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.cta {
+  width: 401px;
+  max-width: 100%;
+}
+
+@media (max-width: 1000px) {
+  .banner {
+    min-height: 0;
+    margin-top: 80px;
+    padding: 40px 24px;
+  }
+
+  .title {
+    font-size: 30px;
+  }
+}

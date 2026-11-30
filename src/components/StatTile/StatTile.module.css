@@ -1,0 +1,56 @@
+.tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 200px;
+  padding: 16px 20px;
+  border-radius: 12px;
+}
+
+.badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: #ffffff;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.2;
+}
+
+.value {
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.green {
+  background: #e6f4ea;
+}
+
+.green .badge {
+  background: #7fc08f;
+}
+
+.yellow {
+  background: #fff3d6;
+}
+
+.yellow .badge {
+  background: #f6c344;
+}
+
+.orange {
+  background: #ffefe5;
+}
+
+.orange .badge {
+  background: #f5a26b;
+}

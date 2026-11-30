@@ -1,0 +1,17 @@
+.picture {
+  display: block;
+  background-color: #cfe7f7;
+  background-image: var(--picture-src), linear-gradient(135deg, #cfe7f7, #8fc2e8);
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.cover {
+  background-size: cover, cover;
+}
+
+.contain {
+  background-color: transparent;
+  background-image: var(--picture-src);
+  background-size: contain;
+}

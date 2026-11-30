@@ -1,0 +1,37 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: 500 12px var(--font-montserrat), system-ui, sans-serif;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.neutral {
+  background: var(--color-chip);
+  color: var(--color-text);
+}
+
+.outline {
+  border-color: var(--color-primary);
+  background: transparent;
+  color: var(--color-primary);
+}
+
+.active {
+  background: #dfe3e7;
+  color: var(--color-navy);
+  font-weight: 700;
+}
+
+.button {
+  cursor: pointer;
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
