@@ -10,6 +10,7 @@ import { Select } from "@/ui/Select";
 import { TextField } from "@/ui/TextField";
 import { registerAction } from "../actions";
 import type { AuthActionState } from "../types";
+import { useFocusFirstError } from "../use-focus-first-error";
 import styles from "./AuthForm.module.css";
 
 const initialState: AuthActionState = { ok: false };
@@ -22,9 +23,10 @@ const ROLE_OPTIONS = [
 
 export function RegisterForm() {
   const [state, formAction, isPending] = useActionState(registerAction, initialState);
+  const formRef = useFocusFirstError(state.fieldErrors);
 
   return (
-    <form action={formAction} className={styles.form} noValidate>
+    <form ref={formRef} action={formAction} className={styles.form} noValidate>
       <div className={styles.row}>
         <TextField
           label="Nom"
@@ -81,7 +83,11 @@ export function RegisterForm() {
         error={state.fieldErrors?.role?.[0]}
       />
 
-      <Checkbox name="acceptCgu" label="J’accepte les conditions générales d’utilisation" />
+      <Checkbox
+        name="acceptCgu"
+        label="J’accepte les conditions générales d’utilisation"
+        error={state.fieldErrors?.acceptCgu?.[0]}
+      />
 
       <PasswordField
         label="Mot de passe"
@@ -91,7 +97,7 @@ export function RegisterForm() {
         autoComplete="new-password"
       />
 
-      {state.message && <Alert tone="error">{state.message}</Alert>}
+      {state.message && <Alert tone={state.tone ?? "error"}>{state.message}</Alert>}
 
       <Button type="submit" isLoading={isPending} loadingLabel="Inscription…">
         S’inscrire

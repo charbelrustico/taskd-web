@@ -20,6 +20,7 @@ export default defineConfig({
       include: [
         "src/app/api/health/route.ts",
         "src/lib/api/cookies.ts",
+        "src/lib/api/error-presenter.ts",
         "src/lib/api-client.ts",
         "src/lib/safe-redirect.ts",
         "src/features/auth/schemas.ts",

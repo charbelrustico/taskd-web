@@ -80,14 +80,38 @@ describe("TECH-05 apiFetch", () => {
 
     const request = apiFetch("/auth/me");
 
-    await expect(request).rejects.toMatchObject({ status: 0 });
+    await expect(request).rejects.toMatchObject({
+      status: 0,
+      code: "NETWORK_ERROR",
+    });
   });
 
-  it("Given an error payload, When creating an ApiError, Then the first message is used", () => {
-    const payload = { message: ["First", "Second"] };
+  it("Given a conforming error payload, When creating an ApiError, Then the structured fields are exposed", () => {
+    const payload = {
+      statusCode: 423,
+      code: "ACCOUNT_LOCKED",
+      message: "technical backend message",
+      fieldErrors: { email: { code: "REQUIRED" } },
+      details: {},
+      retryAfterSeconds: 600,
+      requestId: "req-1",
+    };
 
-    const error = new ApiError(400, payload);
+    const error = new ApiError(423, payload);
 
-    expect(error.message).toBe("First");
+    expect(error).toMatchObject({
+      code: "ACCOUNT_LOCKED",
+      fieldErrors: { email: { code: "REQUIRED" } },
+      retryAfterSeconds: 600,
+      requestId: "req-1",
+    });
+  });
+
+  it("Given a non-conforming error payload, When creating an ApiError, Then INVALID_RESPONSE is used", () => {
+    const payload = { message: "Unauthorized" };
+
+    const error = new ApiError(401, payload);
+
+    expect(error.code).toBe("INVALID_RESPONSE");
   });
 });

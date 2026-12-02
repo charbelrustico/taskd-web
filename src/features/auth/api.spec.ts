@@ -8,11 +8,36 @@ vi.mock("@/lib/api-client", () => ({
   ApiError: class ApiError extends Error {
     status: number;
     payload: unknown;
+    code: string;
+    fieldErrors: Record<string, { code: string; params?: Record<string, unknown> }>;
+    retryAfterSeconds: number | null;
+    requestId: string | null;
 
     constructor(status: number, payload: unknown) {
       super("api error");
+      const record =
+        typeof payload === "object" && payload !== null
+          ? (payload as Record<string, unknown>)
+          : {};
       this.status = status;
       this.payload = payload;
+      this.code =
+        status === 0
+          ? "NETWORK_ERROR"
+          : typeof record.code === "string"
+            ? record.code
+            : "INVALID_RESPONSE";
+      this.fieldErrors =
+        (record.fieldErrors as Record<
+          string,
+          { code: string; params?: Record<string, unknown> }
+        >) ?? {};
+      this.retryAfterSeconds =
+        typeof record.retryAfterSeconds === "number"
+          ? record.retryAfterSeconds
+          : null;
+      this.requestId =
+        typeof record.requestId === "string" ? record.requestId : null;
     }
   },
   apiFetch: apiFetchMock,
@@ -35,6 +60,19 @@ const registration = {
   acceptCgu: true,
   role: "both" as const,
 };
+
+function errorPayload(overrides: Record<string, unknown> = {}) {
+  return {
+    statusCode: 400,
+    code: "VALIDATION_ERROR",
+    message: "technical backend message",
+    fieldErrors: {},
+    details: {},
+    retryAfterSeconds: null,
+    requestId: "req-1",
+    ...overrides,
+  };
+}
 
 beforeEach(() => {
   apiFetchMock.mockReset();
@@ -63,34 +101,93 @@ describe("US-05 authenticate", () => {
     });
   });
 
-  it("Given a 401 error, When authenticating, Then the credentials message is returned", async () => {
-    apiFetchMock.mockRejectedValue(new ApiError(401, {}));
-
-    const result = await authenticate(credentials);
-
-    expect(result).toMatchObject({ message: "Identifiants incorrects." });
-  });
-
-  it("Given a 409 error, When authenticating, Then the duplicate account message is returned", async () => {
-    apiFetchMock.mockRejectedValue(new ApiError(409, {}));
-
-    const result = await authenticate(credentials);
-
-    expect(result).toMatchObject({
-      message: "Un compte existe déjà avec cet email.",
-    });
-  });
-
-  it("Given a 400 error, When authenticating, Then field errors are mapped", async () => {
+  it("Given an INVALID_CREDENTIALS error, When authenticating, Then the credentials message is returned", async () => {
     apiFetchMock.mockRejectedValue(
-      new ApiError(400, { message: ["email Email invalide"] }),
+      new ApiError(
+        401,
+        errorPayload({ statusCode: 401, code: "INVALID_CREDENTIALS" }),
+      ),
     );
 
     const result = await authenticate(credentials);
 
     expect(result).toMatchObject({
-      fieldErrors: { email: ["email Email invalide"] },
+      code: "INVALID_CREDENTIALS",
+      message: "Identifiants incorrects.",
     });
+  });
+
+  it("Given an UNAUTHENTICATED error, When authenticating, Then the session message is distinct", async () => {
+    apiFetchMock.mockRejectedValue(
+      new ApiError(
+        401,
+        errorPayload({ statusCode: 401, code: "UNAUTHENTICATED" }),
+      ),
+    );
+
+    const result = await authenticate(credentials);
+
+    expect(result).toMatchObject({
+      code: "UNAUTHENTICATED",
+      message: "Votre session a expiré. Reconnectez-vous.",
+    });
+  });
+
+  it("Given an EMAIL_ALREADY_USED error, When authenticating, Then the duplicate account message is returned", async () => {
+    apiFetchMock.mockRejectedValue(
+      new ApiError(
+        409,
+        errorPayload({
+          statusCode: 409,
+          code: "EMAIL_ALREADY_USED",
+          fieldErrors: { email: { code: "EMAIL_ALREADY_USED" } },
+        }),
+      ),
+    );
+
+    const result = await authenticate(credentials);
+
+    expect(result).toMatchObject({
+      message: "Un compte existe déjà avec cet email.",
+      fieldErrors: {
+        email: ["Un compte existe déjà avec cet email."],
+      },
+    });
+  });
+
+  it("Given a VALIDATION_ERROR, When authenticating, Then field errors are translated", async () => {
+    apiFetchMock.mockRejectedValue(
+      new ApiError(
+        400,
+        errorPayload({
+          fieldErrors: { email: { code: "INVALID_FORMAT" } },
+        }),
+      ),
+    );
+
+    const result = await authenticate(credentials);
+
+    expect(result).toMatchObject({
+      code: "VALIDATION_ERROR",
+      fieldErrors: { email: ["Adresse email invalide."] },
+    });
+  });
+
+  it("Given a backend technical message, When authenticating, Then it is never surfaced", async () => {
+    apiFetchMock.mockRejectedValue(
+      new ApiError(
+        500,
+        errorPayload({
+          statusCode: 500,
+          code: "INTERNAL_ERROR",
+          message: "SQL secret token",
+        }),
+      ),
+    );
+
+    const result = await authenticate(credentials);
+
+    expect(JSON.stringify(result)).not.toContain("SQL secret token");
   });
 
   it("Given a network error, When authenticating, Then the unreachable message is returned", async () => {

@@ -1,37 +1,20 @@
 import "server-only";
 import { ApiError, apiFetch } from "@/lib/api-client";
 import { authResponseSchema } from "@/lib/api/contracts";
+import {
+  presentApiError,
+  presentErrorCode,
+} from "@/lib/api/error-presenter";
 import type { LoginInput, RegisterInput } from "./schemas";
-import type { AuthResult } from "./types";
+import type { AuthFailure, AuthResult } from "./types";
 
-const UNREACHABLE_MESSAGE = "Le serveur est injoignable. Réessayez plus tard.";
-
-function fieldErrorsFrom(messages: readonly string[]): Record<string, string[]> {
-  const errors: Record<string, string[]> = {};
-  for (const message of messages) {
-    const field = message.split(" ")[0];
-    if (!field) continue;
-    errors[field] = [...(errors[field] ?? []), message];
-  }
-  return errors;
+function failure(error: unknown): AuthFailure {
+  if (error instanceof ApiError) return { ok: false, ...presentApiError(error) };
+  return { ok: false, ...presentErrorCode("NETWORK_ERROR") };
 }
 
-function failure(error: unknown, fallback: string): AuthResult {
-  if (!(error instanceof ApiError)) return { ok: false, message: UNREACHABLE_MESSAGE };
-  if (error.status === 0) return { ok: false, message: UNREACHABLE_MESSAGE };
-  if (error.status === 401) return { ok: false, message: "Identifiants incorrects." };
-  if (error.status === 409) return { ok: false, message: "Un compte existe déjà avec cet email." };
-
-  if (error.status === 400) {
-    const messages = Array.isArray(error.payload.message) ? error.payload.message : [];
-    return {
-      ok: false,
-      message: messages[0] ?? fallback,
-      fieldErrors: fieldErrorsFrom(messages),
-    };
-  }
-
-  return { ok: false, message: fallback };
+function invalidResponse(): AuthFailure {
+  return { ok: false, ...presentErrorCode("INVALID_RESPONSE") };
 }
 
 /** POST /api/v1/auth/login — la session est portée par le Set-Cookie de l'API. */
@@ -42,11 +25,11 @@ export async function authenticate(input: LoginInput): Promise<AuthResult> {
       body: input,
     });
     const parsed = authResponseSchema.safeParse(data);
-    if (!parsed.success) return { ok: false, message: "Réponse inattendue du serveur." };
+    if (!parsed.success) return invalidResponse();
 
     return { ok: true, user: parsed.data.user, response };
   } catch (error) {
-    return failure(error, "Connexion impossible pour le moment.");
+    return failure(error);
   }
 }
 
@@ -58,11 +41,11 @@ export async function registerAccount(input: RegisterInput): Promise<AuthResult>
       body: input,
     });
     const parsed = authResponseSchema.safeParse(data);
-    if (!parsed.success) return { ok: false, message: "Réponse inattendue du serveur." };
+    if (!parsed.success) return invalidResponse();
 
     return { ok: true, user: parsed.data.user, response };
   } catch (error) {
-    return failure(error, "Inscription impossible pour le moment.");
+    return failure(error);
   }
 }
 

@@ -1,15 +1,29 @@
 import { vi } from "vitest";
-import { getCurrentUser, destroySession, relaySessionCookie } from "./session";
+import {
+  destroySession,
+  getCurrentSession,
+  getCurrentUser,
+  relaySessionCookie,
+  requireUser,
+} from "./session";
 
-const { deleteCookie, apiGetMock, relayApiCookiesMock } = vi.hoisted(() => ({
-  deleteCookie: vi.fn(),
-  apiGetMock: vi.fn(),
-  relayApiCookiesMock: vi.fn(),
-}));
+const { deleteCookie, apiGetMock, relayApiCookiesMock, redirectMock, pathname } =
+  vi.hoisted(() => ({
+    deleteCookie: vi.fn(),
+    apiGetMock: vi.fn(),
+    relayApiCookiesMock: vi.fn(),
+    redirectMock: vi.fn(),
+    pathname: { value: "/offers" as string | null },
+  }));
 
 vi.mock("next/headers", () => ({
   cookies: vi.fn(async () => ({ delete: deleteCookie })),
+  headers: vi.fn(async () => ({
+    get: (name: string) => (name === "x-pathname" ? pathname.value : null),
+  })),
 }));
+
+vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 
 vi.mock("@/lib/api/cookies", () => ({ relayApiCookies: relayApiCookiesMock }));
 vi.mock("@/lib/api-client", () => ({ apiGet: apiGetMock }));
@@ -28,6 +42,8 @@ beforeEach(() => {
   deleteCookie.mockClear();
   apiGetMock.mockReset();
   relayApiCookiesMock.mockReset();
+  redirectMock.mockReset();
+  pathname.value = "/offers";
 });
 
 describe("TECH-02 relaySessionCookie", () => {
@@ -75,5 +91,90 @@ describe("US-05 getCurrentUser", () => {
     const result = await getCurrentUser();
 
     expect(result).toBeNull();
+  });
+});
+
+describe("US-06 getCurrentSession", () => {
+  it("Given an UNAUTHENTICATED error, When reading the session, Then the session is unauthenticated", async () => {
+    apiGetMock.mockRejectedValue({ code: "UNAUTHENTICATED" });
+
+    const result = await getCurrentSession();
+
+    expect(result).toEqual({ status: "unauthenticated" });
+  });
+
+  it("Given an ACCOUNT_SUSPENDED error, When reading the session, Then the session is suspended", async () => {
+    apiGetMock.mockRejectedValue({ code: "ACCOUNT_SUSPENDED" });
+
+    const result = await getCurrentSession();
+
+    expect(result).toEqual({ status: "suspended" });
+  });
+
+  it("Given a network error, When reading the session, Then the session is unavailable", async () => {
+    apiGetMock.mockRejectedValue({ code: "NETWORK_ERROR" });
+
+    const result = await getCurrentSession();
+
+    expect(result).toEqual({ status: "unavailable" });
+  });
+});
+
+describe("US-06 requireUser", () => {
+  it("Given a valid session, When requiring a user, Then the user is returned", async () => {
+    apiGetMock.mockResolvedValue({ data: { user } });
+
+    const result = await requireUser();
+
+    expect(result).toEqual(user);
+    expect(redirectMock).not.toHaveBeenCalled();
+  });
+
+  it("Given an expired session, When requiring a user, Then the login reason is session_expired", async () => {
+    apiGetMock.mockRejectedValue({ code: "UNAUTHENTICATED" });
+
+    await requireUser();
+
+    expect(redirectMock).toHaveBeenCalledWith(
+      expect.stringContaining("reason=session_expired"),
+    );
+  });
+
+  it("Given an expired session, When requiring a user, Then the current path is kept", async () => {
+    apiGetMock.mockRejectedValue({ code: "UNAUTHENTICATED" });
+
+    await requireUser();
+
+    expect(redirectMock).toHaveBeenCalledWith(
+      expect.stringContaining("next=%2Foffers"),
+    );
+  });
+
+  it("Given a suspended account, When requiring a user, Then the login reason is account_suspended", async () => {
+    apiGetMock.mockRejectedValue({ code: "ACCOUNT_SUSPENDED" });
+
+    await requireUser();
+
+    expect(redirectMock).toHaveBeenCalledWith(
+      expect.stringContaining("reason=account_suspended"),
+    );
+  });
+
+  it("Given a network error, When requiring a user, Then the cookie is not deleted", async () => {
+    apiGetMock.mockRejectedValue({ code: "NETWORK_ERROR" });
+
+    await requireUser();
+
+    expect(deleteCookie).not.toHaveBeenCalled();
+  });
+
+  it("Given a network error, When requiring a user, Then the service is marked unavailable", async () => {
+    apiGetMock.mockRejectedValue({ code: "NETWORK_ERROR" });
+
+    await requireUser();
+
+    expect(redirectMock).toHaveBeenCalledWith(
+      expect.stringContaining("reason=service_unavailable"),
+    );
   });
 });
