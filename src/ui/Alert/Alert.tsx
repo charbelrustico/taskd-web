@@ -1,7 +1,7 @@
 import styles from "./Alert.module.css";
 
 type AlertProps = {
-  tone?: "error" | "success";
+  tone?: "error" | "warning" | "success";
   children: React.ReactNode;
 };
 

@@ -1,30 +1,47 @@
 import "server-only";
 import { cookies } from "next/headers";
+import {
+  apiErrorPayloadSchema,
+  type ApiFieldErrors,
+} from "@/lib/api/contracts";
 
 const API_PREFIX = "/api/v1";
 
-export type ApiErrorPayload = {
-  message?: string | string[];
-  statusCode?: number;
-  fieldErrors?: Record<string, string[]>;
-};
+export const FRONTEND_ERROR_CODES = {
+  NETWORK_ERROR: "NETWORK_ERROR",
+  INVALID_RESPONSE: "INVALID_RESPONSE",
+} as const;
+
+export type FrontendErrorCode =
+  (typeof FRONTEND_ERROR_CODES)[keyof typeof FRONTEND_ERROR_CODES];
 
 export class ApiError extends Error {
   readonly status: number;
-  readonly payload: ApiErrorPayload;
+  readonly payload: unknown;
+  readonly code: string;
+  readonly fieldErrors: ApiFieldErrors;
+  readonly retryAfterSeconds: number | null;
+  readonly requestId: string | null;
 
-  constructor(status: number, payload: ApiErrorPayload) {
-    super(ApiError.messageFrom(payload));
+  constructor(status: number, payload: unknown) {
+    const parsed = apiErrorPayloadSchema.safeParse(payload);
+    const code =
+      status === 0
+        ? FRONTEND_ERROR_CODES.NETWORK_ERROR
+        : parsed.success
+          ? parsed.data.code
+          : FRONTEND_ERROR_CODES.INVALID_RESPONSE;
+
+    super(code);
     this.name = "ApiError";
     this.status = status;
     this.payload = payload;
-  }
-
-  private static messageFrom(payload: ApiErrorPayload): string {
-    const { message } = payload;
-    if (Array.isArray(message)) return message[0] ?? "Erreur API";
-    if (typeof message === "string" && message.length > 0) return message;
-    return "Erreur API";
+    this.code = code;
+    this.fieldErrors = parsed.success ? parsed.data.fieldErrors : {};
+    this.retryAfterSeconds = parsed.success
+      ? parsed.data.retryAfterSeconds
+      : null;
+    this.requestId = parsed.success ? parsed.data.requestId : null;
   }
 }
 
@@ -89,12 +106,12 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
       cache: "no-store",
     });
   } catch {
-    throw new ApiError(0, { message: "Le serveur est injoignable." });
+    throw new ApiError(0, undefined);
   }
 
   const payload = await readJson(response);
   if (!response.ok) {
-    throw new ApiError(response.status, (payload ?? {}) as ApiErrorPayload);
+    throw new ApiError(response.status, payload);
   }
 
   return { data: payload as T, response };

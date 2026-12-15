@@ -4,10 +4,12 @@ import { LoginForm } from "@/features/auth";
 
 export const metadata: Metadata = { title: "Connexion" };
 
-type LoginPageProps = { searchParams: Promise<{ next?: string }> };
+type LoginPageProps = {
+  searchParams: Promise<{ next?: string; reason?: string }>;
+};
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
-  const { next } = await searchParams;
+  const { next, reason } = await searchParams;
 
   return (
     <AuthShell
@@ -15,7 +17,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       subtitle="Bienvenue à vous. Accédez maintenant à votre univers"
       illustration={{ src: "/images/login-illustration.png", width: 590, height: 598 }}
     >
-      <LoginForm nextPath={next} />
+      <LoginForm nextPath={next} reason={reason} />
     </AuthShell>
   );
 }

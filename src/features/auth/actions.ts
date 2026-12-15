@@ -24,12 +24,18 @@ export async function loginAction(_previous: AuthActionState, formData: FormData
 
   const parsed = loginSchema.safeParse(raw);
   if (!parsed.success) {
-    return { ok: false, fieldErrors: parsed.error.flatten().fieldErrors, values: { email: raw.email } };
+    return {
+      ok: false,
+      tone: "error",
+      code: "VALIDATION_ERROR",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+      values: { email: raw.email },
+    };
   }
 
   const result = await authenticate(parsed.data);
   if (!result.ok) {
-    return { ok: false, message: result.message, fieldErrors: result.fieldErrors, values: { email: raw.email } };
+    return { ...result, values: { email: raw.email } };
   }
 
   await relaySessionCookie(result.response);
@@ -58,12 +64,18 @@ export async function registerAction(_previous: AuthActionState, formData: FormD
 
   const parsed = registerSchema.safeParse(raw);
   if (!parsed.success) {
-    return { ok: false, fieldErrors: parsed.error.flatten().fieldErrors, values };
+    return {
+      ok: false,
+      tone: "error",
+      code: "VALIDATION_ERROR",
+      fieldErrors: parsed.error.flatten().fieldErrors,
+      values,
+    };
   }
 
   const result = await registerAccount(parsed.data);
   if (!result.ok) {
-    return { ok: false, message: result.message, fieldErrors: result.fieldErrors, values };
+    return { ...result, values };
   }
 
   await relaySessionCookie(result.response);

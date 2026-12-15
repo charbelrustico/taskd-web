@@ -11,6 +11,11 @@
   color: var(--color-error);
 }
 
+.warning {
+  background: #fff4d6;
+  color: #7a5400;
+}
+
 .success {
   background: #e3f4ec;
   color: #16764f;
