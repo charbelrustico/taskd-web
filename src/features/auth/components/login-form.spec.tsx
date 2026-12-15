@@ -16,15 +16,19 @@ beforeEach(() => {
   loginActionMock.mockReset();
 });
 
-describe("05 LoginForm", () => {
+describe("US-05 LoginForm", () => {
   it("Given a session_expired reason, When rendering the form, Then a session warning is shown", () => {
     render(<LoginForm reason="session_expired" />);
+
+    // When: rendering the form (already rendered)
 
     expect(screen.getByRole("alert")).toHaveTextContent("session a expiré");
   });
 
   it("Given a session_expired reason, When rendering the form, Then the credentials message is not shown", () => {
     render(<LoginForm reason="session_expired" />);
+
+    // When: rendering the form (already rendered)
 
     expect(screen.getByRole("alert")).not.toHaveTextContent(
       "Identifiants incorrects",

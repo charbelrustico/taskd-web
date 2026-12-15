@@ -16,7 +16,7 @@ beforeEach(() => {
   registerActionMock.mockReset();
 });
 
-describe("05 RegisterForm", () => {
+describe("US-05 RegisterForm", () => {
   it("Given an acceptCgu field error, When submitting, Then the message is displayed under the checkbox", async () => {
     registerActionMock.mockResolvedValue({
       ok: false,
@@ -75,14 +75,11 @@ describe("05 RegisterForm", () => {
 
     fireEvent.submit(container.querySelector("form")!);
 
-    await waitFor(() => {
-      const email = screen.getByLabelText("Email");
-      const errorId = email.getAttribute("aria-describedby");
-      expect(errorId).toBeTruthy();
-      expect(document.getElementById(errorId!)).toHaveTextContent(
-        "Un compte existe déjà avec cet email.",
-      );
-    });
+    const email = await screen.findByLabelText("Email");
+    const errorId = email.getAttribute("aria-describedby");
+    expect(document.getElementById(errorId || "")).toHaveTextContent(
+      "Un compte existe déjà avec cet email.",
+    );
   });
 
   it("Given several field errors, When submitting, Then the first invalid field is focused", async () => {

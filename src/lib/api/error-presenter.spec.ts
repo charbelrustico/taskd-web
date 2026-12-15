@@ -10,9 +10,11 @@ const base = {
   requestId: "req-1",
 };
 
-describe("05 error-presenter", () => {
+describe("US-05 error-presenter", () => {
   it("Given INVALID_CREDENTIALS, When presenting it, Then a form error is returned", () => {
     const result = presentApiError({ ...base, code: "INVALID_CREDENTIALS" });
+
+    // When presenting it
 
     expect(result).toMatchObject({
       code: "INVALID_CREDENTIALS",
@@ -24,8 +26,12 @@ describe("05 error-presenter", () => {
   it("Given UNAUTHENTICATED, When presenting it, Then the message differs from invalid credentials", () => {
     const result = presentErrorCode("UNAUTHENTICATED");
 
-    expect(result.message).not.toBe("Identifiants incorrects.");
-    expect(result.tone).toBe("warning");
+    // When presenting it
+
+    expect({ message: result.message, tone: result.tone }).toEqual({
+      message: expect.not.stringContaining("Identifiants incorrects."),
+      tone: "warning",
+    });
   });
 
   it("Given ACCOUNT_LOCKED, When presenting it, Then the remaining time is shown", () => {
@@ -35,11 +41,17 @@ describe("05 error-presenter", () => {
       retryAfterSeconds: 600,
     });
 
-    expect(result).toMatchObject({
+    // When presenting it
+
+    expect({
+      tone: result.tone,
+      retryAfterSeconds: result.retryAfterSeconds,
+      messageHasMinutes: result.message.includes("10 minutes"),
+    }).toEqual({
       tone: "warning",
       retryAfterSeconds: 600,
+      messageHasMinutes: true,
     });
-    expect(result.message).toContain("10 minutes");
   });
 
   it("Given EMAIL_ALREADY_USED, When presenting it, Then the email field is populated", () => {
@@ -48,6 +60,8 @@ describe("05 error-presenter", () => {
       code: "EMAIL_ALREADY_USED",
       fieldErrors: { email: { code: "EMAIL_ALREADY_USED" } },
     });
+
+    // When presenting it
 
     expect(result.fieldErrors.email).toEqual([
       "Un compte existe déjà avec cet email.",
@@ -61,6 +75,8 @@ describe("05 error-presenter", () => {
       fieldErrors: { acceptCgu: { code: "MUST_BE_TRUE" } },
     });
 
+    // When presenting it
+
     expect(result.fieldErrors.acceptCgu).toEqual([
       "Vous devez accepter les conditions générales d’utilisation.",
     ]);
@@ -73,6 +89,8 @@ describe("05 error-presenter", () => {
       fieldErrors: { password: { code: "PASSWORD_TOO_WEAK" } },
     });
 
+    // When presenting it
+
     expect(result.fieldErrors.password?.[0]).toContain("lettre");
   });
 
@@ -83,11 +101,15 @@ describe("05 error-presenter", () => {
       fieldErrors: { lastName: { code: "MIN_LENGTH", params: { min: 2 } } },
     });
 
+    // When presenting it
+
     expect(result.fieldErrors.lastName).toEqual(["Au moins 2 caractères."]);
   });
 
   it("Given a validation code, When presenting it, Then the form-level message is generic", () => {
     const result = presentErrorCode("VALIDATION_ERROR");
+
+    // When presenting it
 
     expect(result.message).toBe(
       "Certains champs sont invalides. Vérifiez le formulaire.",
@@ -96,6 +118,8 @@ describe("05 error-presenter", () => {
 
   it("Given an unknown code, When presenting it, Then a French fallback is used", () => {
     const result = presentErrorCode("SOMETHING_NEW");
+
+    // When presenting it
 
     expect(result.message).toBe(
       "Une erreur est survenue. Réessayez plus tard.",
@@ -107,17 +131,23 @@ describe("05 error-presenter", () => {
       requestId: "req-42",
     });
 
+    // When presenting it
+
     expect(result.message).toContain("req-42");
   });
 
   it("Given NETWORK_ERROR, When presenting it, Then the network message is used", () => {
     const result = presentErrorCode("NETWORK_ERROR");
 
+    // When presenting it
+
     expect(result.message).toContain("injoignable");
   });
 
   it("Given INVALID_RESPONSE, When presenting it, Then a generic message is used", () => {
     const result = presentErrorCode("INVALID_RESPONSE");
+
+    // When presenting it
 
     expect(result.message).toBe("Réponse inattendue du serveur.");
   });
@@ -129,17 +159,23 @@ describe("05 error-presenter", () => {
       message: "SQL secret token",
     } as never);
 
+    // When presenting it
+
     expect(JSON.stringify(result)).not.toContain("SQL secret token");
   });
 
   it("Given session_expired, When presenting the login reason, Then UNAUTHENTICATED is used", () => {
     const result = presentSessionReason("session_expired");
 
+    // When presenting it
+
     expect(result).toMatchObject({ code: "UNAUTHENTICATED", tone: "warning" });
   });
 
   it("Given account_suspended, When presenting the login reason, Then a warning is used", () => {
     const result = presentSessionReason("account_suspended");
+
+    // When presenting it
 
     expect(result).toMatchObject({
       code: "ACCOUNT_SUSPENDED",
@@ -148,6 +184,10 @@ describe("05 error-presenter", () => {
   });
 
   it("Given no login reason, When presenting it, Then no alert is returned", () => {
+    // Given no login reason
+
+    // When presenting it
+
     expect(presentSessionReason(undefined)).toBeNull();
   });
 
@@ -170,6 +210,10 @@ describe("05 error-presenter", () => {
   });
 
   it("Given an invalid lock duration, When presenting it, Then the generic lock message is used", () => {
+    // Given an invalid lock duration
+
+    // When presenting it
+
     expect(presentErrorCode("ACCOUNT_LOCKED", { retryAfterSeconds: 0 }).message).toBe(
       "Compte temporairement verrouillé. Réessayez plus tard.",
     );
@@ -186,6 +230,10 @@ describe("05 error-presenter", () => {
   });
 
   it("Given a session service outage, When presenting the login reason, Then a network warning is returned", () => {
+    // Given a session service outage
+
+    // When presenting it
+
     expect(presentSessionReason("service_unavailable")).toMatchObject({
       code: "NETWORK_ERROR",
       tone: "error",
@@ -193,6 +241,10 @@ describe("05 error-presenter", () => {
   });
 
   it("Given an internal error without a request id, When presenting it, Then no reference is appended", () => {
+    // Given an internal error without a request id
+
+    // When presenting it
+
     expect(presentErrorCode("INTERNAL_ERROR").message).toBe(
       "Une erreur interne est survenue. Réessayez plus tard.",
     );

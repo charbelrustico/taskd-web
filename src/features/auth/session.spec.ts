@@ -127,6 +127,13 @@ describe("US-06 requireUser", () => {
     const result = await requireUser();
 
     expect(result).toEqual(user);
+  });
+
+  it("Given a valid session, When requiring a user, Then no redirect happens", async () => {
+    apiGetMock.mockResolvedValue({ data: { user } });
+
+    await requireUser();
+
     expect(redirectMock).not.toHaveBeenCalled();
   });
 
