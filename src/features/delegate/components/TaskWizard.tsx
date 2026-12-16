@@ -1,7 +1,7 @@
-"use client";
+﻿"use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Button } from "@/ui/Button";
 import { Icon } from "@/ui/Icon";
 import { Modal } from "@/ui/Modal";
@@ -13,6 +13,7 @@ import {
   validateQuestions,
 } from "../schemas";
 import type { StepErrors, TaskDraft } from "../schemas";
+import { createTaskBundleAction } from "../actions";
 import { StepAttachments } from "./StepAttachments";
 import { StepQuiz } from "./StepQuiz";
 import { StepSkills } from "./StepSkills";
@@ -25,7 +26,7 @@ const STEPS = ["Tâches", "Pièces jointes", "Compétences", "Tests"] as const;
 const TITLES = [
   "Déchargez-vous de vos tâches et confiez-les à des collaborateurs",
   "Faites parvenir à votre collaborateur les pièces jointes nécessaires",
-  "Trouvez le bon collaborateur qu’il vous faut !",
+  "Trouvez le bon collaborateur qu'il vous faut !",
   "Jaugez le niveau de vos futurs collaborateurs pour faire le bon choix !",
 ] as const;
 
@@ -34,23 +35,33 @@ const IMAGES: Record<number, string> = {
   2: "/images/delegate/wizard-skills.png",
 };
 
-export function TaskWizard() {
+export function TaskWizard({
+  offerId,
+  catalogSkills = [],
+}: {
+  offerId?: string;
+  catalogSkills?: Array<{ id: string; name: string }>;
+}) {
   const router = useRouter();
   const [stepIndex, setStepIndex] = useState(0);
   const [draft, setDraft] = useState<TaskDraft>(EMPTY_DRAFT);
   const [errors, setErrors] = useState<StepErrors>({});
   const [quizError, setQuizError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [isDone, setIsDone] = useState(false);
+  const [isPending, startTransition] = useTransition();
 
   function update(patch: Partial<TaskDraft>) {
     setDraft((previous) => ({ ...previous, ...patch }));
     setErrors({});
     setQuizError(null);
+    setSubmitError(null);
   }
 
   function goTo(index: number) {
     setErrors({});
     setQuizError(null);
+    setSubmitError(null);
     setStepIndex(index);
   }
 
@@ -67,9 +78,37 @@ export function TaskWizard() {
   }
 
   function finish() {
+    if (!offerId) {
+      setSubmitError("Aucune offre associée. Créez d'abord une offre.");
+      return;
+    }
     const message = validateQuestions(draft.questions);
     if (message) return setQuizError(message);
-    setIsDone(true);
+
+    startTransition(async () => {
+      setSubmitError(null);
+      const res = await createTaskBundleAction({
+        offerId,
+        name: draft.name.trim(),
+        description: draft.description.trim(),
+        deadline: draft.deadline,
+        minBudget: Number(draft.budgetMin),
+        maxBudget: Number(draft.budgetMax),
+        requiredLevel: draft.level,
+        skillIds: draft.skills,
+        questions: draft.questions.map((q) => ({
+          text: q.text.trim(),
+          options: q.options
+            .filter((o) => o.label.trim())
+            .map((o) => ({ title: o.label.trim(), isCorrect: o.correct })),
+        })),
+      });
+      if (!res.ok) {
+        setSubmitError(res.message);
+        return;
+      }
+      setIsDone(true);
+    });
   }
 
   function restart() {
@@ -80,20 +119,33 @@ export function TaskWizard() {
 
   return (
     <WizardShell title={TITLES[stepIndex]} steps={STEPS} current={stepIndex} imageSrc={IMAGES[stepIndex]}>
+      {!offerId && (
+        <p role="alert" style={{ color: "var(--color-danger, #c00)", marginBottom: 16 }}>
+          Aucune offre sélectionnée. <button type="button" onClick={() => router.push("/delegate/offer")} style={{ textDecoration: "underline" }}>Créer une offre</button> d'abord.
+        </p>
+      )}
       {stepIndex === 0 && <StepTask draft={draft} errors={errors} onChange={update} onNext={nextFromTask} />}
       {stepIndex === 1 && (
         <StepAttachments draft={draft} onChange={update} onPrevious={() => goTo(0)} onNext={() => goTo(2)} />
       )}
       {stepIndex === 2 && (
-        <StepSkills draft={draft} errors={errors} onChange={update} onPrevious={() => goTo(1)} onNext={nextFromSkills} />
+        <StepSkills
+          draft={draft}
+          errors={errors}
+          onChange={update}
+          onPrevious={() => goTo(1)}
+          onNext={nextFromSkills}
+          catalogSkills={catalogSkills}
+        />
       )}
       {stepIndex === 3 && (
         <StepQuiz
           questions={draft.questions}
-          error={quizError}
+          error={quizError ?? submitError}
           onChange={(questions) => update({ questions })}
           onPrevious={() => goTo(2)}
           onFinish={finish}
+          isPending={isPending}
         />
       )}
 
@@ -114,8 +166,8 @@ export function TaskWizard() {
             <Button size="md" variant="dark" onClick={() => router.push("/delegate/offer")}>
               Ajouter une offre
             </Button>
-            <Button size="md" variant="secondary" onClick={() => router.push("/my-offers")}>
-              Plus tard
+            <Button size="md" variant="secondary" onClick={() => router.push(offerId ? `/my-offers/${offerId}` : "/my-offers")}>
+              Voir mes offres
             </Button>
           </>
         }

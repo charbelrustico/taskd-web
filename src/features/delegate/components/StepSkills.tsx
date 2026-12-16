@@ -1,12 +1,14 @@
-import { formatBudget } from "@/lib/format";
+﻿import { formatBudget } from "@/lib/format";
 import { Button } from "@/ui/Button";
 import { ChipButton } from "@/ui/Chip";
 import { Icon } from "@/ui/Icon";
 import { Input } from "@/ui/Input";
 import { Select } from "@/ui/Select";
-import { LEVELS, SKILL_OPTIONS } from "../schemas";
+import { LEVELS } from "../schemas";
 import type { StepErrors, TaskDraft } from "../schemas";
 import styles from "./Steps.module.css";
+
+type SkillOption = { id: string; name: string };
 
 type StepSkillsProps = {
   draft: TaskDraft;
@@ -14,16 +16,18 @@ type StepSkillsProps = {
   onChange: (patch: Partial<TaskDraft>) => void;
   onPrevious: () => void;
   onNext: () => void;
+  catalogSkills?: SkillOption[];
 };
 
-export function StepSkills({ draft, errors, onChange, onPrevious, onNext }: StepSkillsProps) {
-  function toggleSkill(skill: string) {
-    const skills = draft.skills.includes(skill)
-      ? draft.skills.filter((item) => item !== skill)
-      : [...draft.skills, skill];
+export function StepSkills({ draft, errors, onChange, onPrevious, onNext, catalogSkills = [] }: StepSkillsProps) {
+  function toggleSkill(skillId: string) {
+    const skills = draft.skills.includes(skillId)
+      ? draft.skills.filter((item) => item !== skillId)
+      : [...draft.skills, skillId];
     onChange({ skills });
   }
 
+  const nameById = new Map(catalogSkills.map((s) => [s.id, s.name]));
   const min = Number(draft.budgetMin);
   const max = Number(draft.budgetMax);
   const hasRange = Number.isFinite(min) && Number.isFinite(max) && min > 0 && max > 0;
@@ -34,19 +38,22 @@ export function StepSkills({ draft, errors, onChange, onPrevious, onNext }: Step
         <legend className={styles.legend}>Compétences recherchées</legend>
         <div className={`${styles.selected} ${errors.skills ? styles.invalid : ""}`}>
           {draft.skills.length === 0 && <span className={styles.placeholder}>Aucune compétence choisie</span>}
-          {draft.skills.map((skill) => (
-            <span key={skill} className={styles.selectedChip}>
-              {skill}
-              <button
-                type="button"
-                className={styles.chipRemove}
-                aria-label={`Retirer ${skill}`}
-                onClick={() => toggleSkill(skill)}
-              >
-                <Icon name="x" size={12} />
-              </button>
-            </span>
-          ))}
+          {draft.skills.map((skillId) => {
+            const name = nameById.get(skillId) ?? skillId;
+            return (
+              <span key={skillId} className={styles.selectedChip}>
+                {name}
+                <button
+                  type="button"
+                  className={styles.chipRemove}
+                  aria-label={`Retirer ${name}`}
+                  onClick={() => toggleSkill(skillId)}
+                >
+                  <Icon name="x" size={12} />
+                </button>
+              </span>
+            );
+          })}
         </div>
         {errors.skills && (
           <p className={styles.error} role="alert">
@@ -54,9 +61,9 @@ export function StepSkills({ draft, errors, onChange, onPrevious, onNext }: Step
           </p>
         )}
         <div className={styles.suggestions}>
-          {SKILL_OPTIONS.map((skill) => (
-            <ChipButton key={skill} selected={draft.skills.includes(skill)} onClick={() => toggleSkill(skill)}>
-              {skill}
+          {catalogSkills.map((skill) => (
+            <ChipButton key={skill.id} selected={draft.skills.includes(skill.id)} onClick={() => toggleSkill(skill.id)}>
+              {skill.name}
             </ChipButton>
           ))}
         </div>

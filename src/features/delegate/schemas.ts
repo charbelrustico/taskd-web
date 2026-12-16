@@ -3,6 +3,7 @@ import { z } from "zod";
 export const LEVELS = [
   { value: "beginner", label: "Débutant" },
   { value: "intermediate", label: "Intermédiaire" },
+  { value: "confirmed", label: "Confirmé" },
   { value: "expert", label: "Expert" },
 ] as const;
 
@@ -39,8 +40,8 @@ export type TaskDraft = {
 export type StepErrors = Record<string, string>;
 
 export const taskStepSchema = z.object({
-  name: z.string().trim().min(1, "Donnez un nom à la tâche."),
-  description: z.string().trim().min(10, "Décrivez la tâche en quelques mots (10 caractères minimum)."),
+  name: z.string().trim().min(5, "Donnez un nom à la tâche (5 caractères minimum)."),
+  description: z.string().trim().min(30, "Décrivez la tâche en quelques mots (30 caractères minimum)."),
   deadline: z.string().min(1, "Choisissez une deadline."),
 });
 
