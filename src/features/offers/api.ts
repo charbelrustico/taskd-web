@@ -1,43 +1,93 @@
-import "server-only";
-import type { Offer, QuizQuestion } from "@/lib/domain";
-import { OFFERS, QUIZ_QUESTIONS } from "@/lib/mock-data";
+﻿import "server-only";
+import { apiGet, apiPost } from "@/lib/api-client";
+import type { Offer } from "@/lib/domain";
+import {
+  mapTaskToOfferCard,
+  mapOfferDetail,
+  type ApiOffer,
+  type ApiOpenTask,
+  type ApiSkill,
+  type ApiTask,
+} from "@/lib/api/mappers";
 
 export type OfferFilters = {
   q?: string;
-  skill?: string;
+  skillId?: string;
   limit: number;
+  page?: number;
 };
 
-export type PublicQuizQuestion = Omit<QuizQuestion, "correctOptionIds">;
+export type PublicQuizQuestion = {
+  id: string;
+  text: string;
+  options: { id: string; label: string }[];
+};
 
-function normalize(value: string): string {
-  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+export async function listSkills(): Promise<ApiSkill[]> {
+  const { data } = await apiGet<ApiSkill[]>("/skills");
+  return Array.isArray(data) ? data : [];
 }
 
-export async function searchOffers(filters: OfferFilters): Promise<{ items: Offer[]; total: number }> {
-  const query = filters.q ? normalize(filters.q) : "";
-
-  const matches = OFFERS.filter((offer) => {
-    const matchesQuery =
-      !query || normalize(offer.title).includes(query) || normalize(offer.description).includes(query);
-    const matchesSkill = !filters.skill || offer.skills.includes(filters.skill);
-    return matchesQuery && matchesSkill;
-  });
-
-  return { items: matches.slice(0, filters.limit), total: matches.length };
+export async function searchOffers(
+  filters: OfferFilters,
+): Promise<{ items: Offer[]; total: number }> {
+  const { data } = await apiGet<{ items: ApiOpenTask[]; total: number }>(
+    "/offers/open",
+    {
+      page: filters.page ?? 1,
+      limit: filters.limit,
+      search: filters.q,
+      skillIds: filters.skillId,
+    },
+  );
+  const items = (data?.items ?? []).map(mapTaskToOfferCard);
+  return { items, total: data?.total ?? items.length };
 }
 
-export async function getOffer(offerId: string): Promise<Offer | null> {
-  return OFFERS.find((offer) => offer.id === offerId) ?? null;
+export async function getOffer(taskOrOfferId: string): Promise<Offer | null> {
+  try {
+    const { data: task } = await apiGet<ApiOpenTask>(`/tasks/${taskOrOfferId}`);
+    try {
+      const { data: offer } = await apiGet<ApiOffer>(`/offers/${task.offerId}`);
+      const { data: tasks } = await apiGet<ApiTask[]>(`/offers/${task.offerId}/tasks`);
+      const mapped = mapOfferDetail(offer, Array.isArray(tasks) ? tasks : [task], task.delegatorName);
+      if (!mapped.tasks.some((t) => t.id === task.id)) {
+        mapped.tasks = [mapTaskToOfferCard(task).tasks[0], ...mapped.tasks];
+      }
+      return mapped;
+    } catch {
+      return mapTaskToOfferCard(task);
+    }
+  } catch {
+    try {
+      const { data: offer } = await apiGet<ApiOffer>(`/offers/${taskOrOfferId}`);
+      const { data: tasks } = await apiGet<ApiTask[]>(`/offers/${taskOrOfferId}/tasks`);
+      return mapOfferDetail(offer, Array.isArray(tasks) ? tasks : [], "");
+    } catch {
+      return null;
+    }
+  }
 }
 
-export async function getQuiz(offerId: string): Promise<QuizQuestion[] | null> {
-  const offer = await getOffer(offerId);
-  return offer ? QUIZ_QUESTIONS : null;
+export async function getQuiz(taskId: string): Promise<{ id: string; questions: Array<{ id: string; text: string; options: {id:string;label:string}[]; correctOptionIds?: string[] }> } | null> {
+  try {
+    const { data } = await apiGet<any>(`/tasks/${taskId}/quiz`);
+    return data ?? null;
+  } catch {
+    return null;
+  }
 }
 
-export async function getPublicQuiz(offerId: string): Promise<PublicQuizQuestion[] | null> {
-  const questions = await getQuiz(offerId);
-  if (!questions) return null;
-  return questions.map(({ id, text, options }) => ({ id, text, options }));
+export async function getPublicQuiz(taskId: string): Promise<PublicQuizQuestion[] | null> {
+  const quiz = await getQuiz(taskId);
+  if (!quiz?.questions) return null;
+  return quiz.questions.map((q: any) => ({
+    id: q.id,
+    text: q.text,
+    options: (q.options ?? []).map((o: any) => ({ id: o.id, label: o.label })),
+  }));
+}
+
+export async function applyToTask(taskId: string): Promise<void> {
+  await apiPost(`/tasks/${taskId}/applications`, { motivationMessage: "" });
 }
