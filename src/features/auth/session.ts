@@ -84,3 +84,12 @@ async function readableCurrentPath(): Promise<string | null> {
   const pathname = requestHeaders.get("x-pathname");
   return pathname?.startsWith("/") ? pathname : null;
 }
+
+export type AppRole = "delegator" | "collaborator";
+
+export async function requireRole(role: AppRole): Promise<PublicUser> {
+  const user = await requireUser();
+  if (user.role === "both" || user.role === role) return user;
+  // Rôle connecté mais mauvais espace : renvoyer vers l'espace correspondant.
+  redirect(role === "delegator" ? "/offers" : "/my-offers");
+}

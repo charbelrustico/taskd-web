@@ -1,10 +1,10 @@
 import { AppHeader } from "@/components/AppHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { logoutAction } from "@/features/auth";
-import { requireUser } from "@/features/auth/session";
+import { requireRole } from "@/features/auth/session";
 
 export default async function CollaboratorLayout({ children }: { children: React.ReactNode }) {
-  await requireUser();
+  await requireRole("collaborator");
 
   return (
     <>
