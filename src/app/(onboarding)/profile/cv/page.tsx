@@ -1,15 +1,20 @@
-import type { Metadata } from "next";
-import { CvForm, OnboardingShell } from "@/features/profile";
+﻿import type { Metadata } from "next";
+import { PageShell } from "@/components/PageShell";
+import { CvForm } from "@/features/profile";
+import { getMyCv } from "@/features/profile/api";
+import { listSkills } from "@/features/offers/api";
 
-export const metadata: Metadata = { title: "Créer mon CV" };
+export const metadata: Metadata = { title: "Compléter mon CV" };
 
-export default function CvPage() {
+export default async function CvPage() {
+  const [cv, skills] = await Promise.all([
+    getMyCv().catch(() => null),
+    listSkills().catch(() => []),
+  ]);
+
   return (
-    <OnboardingShell
-      title="Créer votre CV"
-      subtitle="Compléter votre CV vous permettra de vous positionner auprès d’un délégueur de tâche"
-    >
-      <CvForm />
-    </OnboardingShell>
+    <PageShell title="Complétez votre profil">
+      <CvForm initialCv={cv} catalogSkills={skills} />
+    </PageShell>
   );
 }
