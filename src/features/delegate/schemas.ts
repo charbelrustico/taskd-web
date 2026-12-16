@@ -23,7 +23,7 @@ export const MAX_FILE_SIZE_BYTES = 30 * 1024 * 1024;
 
 export type DraftOption = { id: string; label: string; correct: boolean };
 export type DraftQuestion = { id: string; text: string; options: DraftOption[] };
-export type DraftFile = { id: string; name: string; size: number };
+export type DraftFile = { id: string; name: string; size: number; file?: File };
 
 export type TaskDraft = {
   name: string;
@@ -107,7 +107,7 @@ export function validateFiles(files: readonly File[]): { accepted: DraftFile[]; 
     } else if (file.size > MAX_FILE_SIZE_BYTES) {
       errors.push(`${file.name} : dépasse 30 Mo.`);
     } else {
-      accepted.push({ id: `${file.name}-${file.size}-${file.lastModified}`, name: file.name, size: file.size });
+      accepted.push({ id: `${file.name}-${file.size}-${file.lastModified}`, name: file.name, size: file.size, file });
     }
   }
   return { accepted, errors };

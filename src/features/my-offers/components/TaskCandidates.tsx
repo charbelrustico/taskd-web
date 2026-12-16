@@ -4,12 +4,14 @@ import { Card } from "@/ui/Card";
 import { Chip } from "@/ui/Chip";
 import { Icon } from "@/ui/Icon";
 import { Picture } from "@/ui/Picture";
+import { listTaskFiles } from "@/features/files/api";
 import type { TaskWithCandidates } from "../api";
 import styles from "./TaskCandidates.module.css";
 
 type TaskCandidatesProps = { task: TaskWithCandidates };
 
-export function TaskCandidates({ task }: TaskCandidatesProps) {
+export async function TaskCandidates({ task }: TaskCandidatesProps) {
+  const files = await listTaskFiles(task.id);
   return (
     <div className={styles.wrapper}>
       <Card highlighted padding="lg" as="article" className={styles.task}>
@@ -38,6 +40,21 @@ export function TaskCandidates({ task }: TaskCandidatesProps) {
           </p>
         </aside>
       </Card>
+
+      {files.length > 0 && (
+        <Card padding="lg">
+          <h3 style={{ marginBottom: 8 }}>Pièces jointes</h3>
+          <ul style={{ display: "grid", gap: 8 }}>
+            {files.map((file) => (
+              <li key={file.id} style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <Icon name="paperclip" size={16} />
+                <a href={`/api/files/${file.id}`} target="_blank" rel="noreferrer">{file.name}</a>
+                <span style={{ opacity: 0.7 }}>{Math.ceil(file.size / 1024)} Ko</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       {task.candidates.length === 0 ? (
         <Card padding="lg" className={styles.empty}>

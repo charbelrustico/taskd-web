@@ -1,6 +1,7 @@
 ﻿"use server";
 
 import { revalidatePath } from "next/cache";
+import { apiFetch } from "@/lib/api-client";
 import { createOffer, createTask, replaceTaskSkills, saveTaskQuiz, publishTask } from "./api";
 
 export async function createOfferAction(input: { name: string; budgetMin: number; budgetMax: number }) {
@@ -64,5 +65,14 @@ export async function createTaskBundleAction(input: CreateTaskBundleInput) {
       fieldErrors: e?.fieldErrors ?? {},
       code: e?.code,
     };
+  }
+}
+
+export async function uploadTaskFileAction(taskId: string, formData: FormData): Promise<{ ok: boolean; message?: string }> {
+  try {
+    await apiFetch(`/tasks/${taskId}/files`, { method: "POST", body: formData });
+    return { ok: true };
+  } catch (e: any) {
+    return { ok: false, message: e?.payload?.message ?? e?.message ?? "Impossible d'uploader le fichier." };
   }
 }

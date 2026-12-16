@@ -92,7 +92,8 @@ async function readJson(response: Response): Promise<unknown> {
 export async function apiFetch<T>(path: string, options: ApiRequestOptions = {}): Promise<ApiResult<T>> {
   const { method = "GET", body, query } = options;
   const headers = new Headers();
-  if (body !== undefined) headers.set("Content-Type", "application/json");
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !isFormData) headers.set("Content-Type", "application/json");
 
   const cookie = await forwardedCookieHeader();
   if (cookie) headers.set("Cookie", cookie);
@@ -102,7 +103,7 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
     response = await fetch(buildUrl(path, query), {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : (isFormData ? (body as BodyInit) : JSON.stringify(body)),
       cache: "no-store",
     });
   } catch {

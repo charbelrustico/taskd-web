@@ -13,7 +13,7 @@ import {
   validateQuestions,
 } from "../schemas";
 import type { StepErrors, TaskDraft } from "../schemas";
-import { createTaskBundleAction } from "../actions";
+import { createTaskBundleAction, uploadTaskFileAction } from "../actions";
 import { StepAttachments } from "./StepAttachments";
 import { StepQuiz } from "./StepQuiz";
 import { StepSkills } from "./StepSkills";
@@ -105,6 +105,19 @@ export function TaskWizard({
       });
       if (!res.ok) {
         setSubmitError(res.message);
+        return;
+      }
+
+      const failedUploads: string[] = [];
+      for (const f of draft.files) {
+        if (!f.file) continue;
+        const fd = new FormData();
+        fd.append("file", f.file, f.name);
+        const up = await uploadTaskFileAction(res.taskId, fd);
+        if (!up.ok) failedUploads.push(f.name);
+      }
+      if (failedUploads.length > 0) {
+        setSubmitError(`Tâche créée, mais certains fichiers n'ont pas été uploadés: ${failedUploads.join(", ")}`);
         return;
       }
       setIsDone(true);
