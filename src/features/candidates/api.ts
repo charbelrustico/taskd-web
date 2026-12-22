@@ -23,7 +23,7 @@ function mapProfileToCandidate(profile: any): Candidate {
     reviewCount: 0,
     quizScore: 0,
     bio,
-    photo: "/images/candidates/portrait-1.svg",
+    photo: "/images/people/candidate-1.jpg",
     tasksDone: 0,
     recommendations: 0,
     hoursWorked: 0,

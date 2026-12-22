@@ -39,7 +39,8 @@ export type ApiOpenTask = ApiTask & {
   alreadyApplied: boolean;
 };
 
-const DEFAULT_THUMBNAIL = "/images/offers/web-design.svg";
+// Miniature par défaut tant que le stockage ne gère pas de miniatures par tâche.
+const DEFAULT_THUMBNAIL = "/images/offers/thumbnail.jpg";
 
 function toIsoDate(value: string | Date): string {
   const d = value instanceof Date ? value : new Date(value);
