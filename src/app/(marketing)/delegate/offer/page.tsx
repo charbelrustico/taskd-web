@@ -14,12 +14,12 @@ export default async function NewOfferPage({ searchParams }: Props) {
 
   const initialOffer = offer
     ? {
-        name: String(offer.name ?? ""),
-        budgetMin: offer.minBudget != null ? String(offer.minBudget) : "",
-        budgetMax: offer.maxBudget != null ? String(offer.maxBudget) : "",
+        name: String(offer.name ?? offer.title ?? ""),
+        budgetMin: (offer.minBudget ?? offer.budgetMin) != null ? String(offer.minBudget ?? offer.budgetMin) : "",
+        budgetMax: (offer.maxBudget ?? offer.budgetMax) != null ? String(offer.maxBudget ?? offer.budgetMax) : "",
         description: String(offer.description ?? ""),
       }
     : undefined;
 
-  return <OfferComposer offerId={offerId} initialOffer={initialOffer} />;
+  return <OfferComposer key={offerId ?? "new"} offerId={offerId} initialOffer={initialOffer} />;
 }

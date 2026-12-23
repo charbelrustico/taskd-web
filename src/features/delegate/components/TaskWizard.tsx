@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/ui/Button";
 import { Icon } from "@/ui/Icon";
 import { Modal } from "@/ui/Modal";
@@ -49,11 +49,42 @@ export function TaskWizard({
   existingTaskNames?: string[];
 }) {
   const router = useRouter();
+  const storageKey = `taskd:task-wizard:${offerId ?? "new"}:${taskId ?? "new"}`;
   const [stepIndex, setStepIndex] = useState(0);
   const [draft, setDraft] = useState<TaskDraft>(() => ({
     ...EMPTY_DRAFT,
     ...(initialDraft ?? {}),
   }));
+
+  // Restore saved progress (client-only) so refresh doesn't lose work.
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as { stepIndex?: number; draft?: Partial<TaskDraft> };
+      if (saved.draft && typeof saved.draft === "object") {
+        setDraft((prev) => ({
+          ...prev,
+          ...saved.draft,
+          files: prev.files, // File objects can't be restored
+        }));
+      }
+      if (typeof saved.stepIndex === "number" && saved.stepIndex >= 0 && saved.stepIndex <= 3) {
+        setStepIndex(saved.stepIndex);
+      }
+    } catch {
+      // ignore corrupted storage
+    }
+  }, [storageKey]);
+
+  useEffect(() => {
+    try {
+      const { files: _files, ...rest } = draft;
+      localStorage.setItem(storageKey, JSON.stringify({ stepIndex, draft: rest }));
+    } catch {
+      // ignore quota/storage errors
+    }
+  }, [storageKey, stepIndex, draft]);
   const [errors, setErrors] = useState<StepErrors>({});
   const [quizError, setQuizError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -146,11 +177,13 @@ export function TaskWizard({
         setSubmitError(`Tâche créée, mais certains fichiers n'ont pas été uploadés: ${failedUploads.join(", ")}`);
         return;
       }
+      try { localStorage.removeItem(storageKey); } catch {}
       setIsDone(true);
     });
   }
 
   function restart() {
+    try { localStorage.removeItem(storageKey); } catch {}
     setDraft(EMPTY_DRAFT);
     setIsDone(false);
     goTo(0);
