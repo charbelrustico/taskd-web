@@ -5,24 +5,33 @@ import { z } from "zod";
 import { apiGet, apiPost } from "@/lib/api-client";
 import { applyToTask, getQuiz } from "./api";
 
+type ServerError = {
+  payload?: { message?: string };
+  message?: string;
+  fieldErrors?: unknown;
+  code?: unknown;
+  status?: number;
+};
+
 const answersSchema = z.record(z.string(), z.array(z.string()));
 
 export async function applyToTaskAction(taskId: string): Promise<{ ok: boolean; message?: string }> {
   try {
     await applyToTask(taskId);
     return { ok: true };
-  } catch (e: any) {
+  } catch (e: unknown) {
+    const err = e as ServerError;
     // 409 = already applied -> let user continue to quiz
-    if (e?.status === 409) return { ok: true };
-    return { ok: false, message: e?.payload?.message ?? e?.message ?? "Impossible de postuler." };
+    if (err?.status === 409) return { ok: true };
+    return { ok: false, message: err?.payload?.message ?? err?.message ?? "Impossible de postuler." };
   }
 }
 
 export async function startQuizAttemptAction(taskId: string): Promise<string | null> {
   try {
-    const { data } = await apiPost<any>(`/tasks/${taskId}/quiz-attempts`);
+    const { data } = await apiPost<{ id: string }>(`/tasks/${taskId}/quiz-attempts`);
     return data?.id ?? null;
-  } catch (e: any) {
+  } catch {
     // if already started, try to get? backend returns attempt on startOrResume
     return null;
   }
@@ -45,10 +54,11 @@ export async function submitQuizAttemptAction(
         // ignore individual answer errors (may already be saved / order issues)
       }
     }
-    const { data } = await apiPost<any>(`/quiz-attempts/${attemptId}/submit`);
+    const { data } = await apiPost<{ score?: number }>(`/quiz-attempts/${attemptId}/submit`);
     return { ok: true, score: typeof data?.score === "number" ? data.score : 0 };
-  } catch (e: any) {
-    return { ok: false, message: e?.payload?.message ?? e?.message ?? "Impossible de soumettre le quiz." };
+  } catch (e: unknown) {
+    const err = e as ServerError;
+    return { ok: false, message: err?.payload?.message ?? err?.message ?? "Impossible de soumettre le quiz." };
   }
 }
 
@@ -56,8 +66,8 @@ export async function submitQuizAttemptAction(
 export async function submitQuizAction(offerId: string, answers: Record<string, string[]>): Promise<void> {
   const parsed = answersSchema.safeParse(answers);
   const quiz = await getQuiz(offerId);
-  if (!quiz || !Array.isArray((quiz as any).questions)) notFound();
-  const questions = (quiz as any).questions as Array<{ id: string; correctOptionIds?: string[] }>;
+  if (!quiz || !Array.isArray(quiz.questions)) notFound();
+  const questions = quiz.questions;
   const safeAnswers = parsed.success ? parsed.data : {};
   const hasCorrect = questions.every((q) => Array.isArray(q.correctOptionIds));
   const score = hasCorrect

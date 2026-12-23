@@ -1,6 +1,14 @@
 ﻿import "server-only";
 import { apiGet, apiPost, apiPatch, apiDelete, apiFetch } from "@/lib/api-client";
 
+type ServerError = {
+  payload?: { message?: string };
+  message?: string;
+  fieldErrors?: unknown;
+  code?: unknown;
+  status?: number;
+};
+
 export type JobProfile = { id: string; title: string; rank: number };
 export type CvExperience = { id: string; name: string; startDate: string; endDate: string | null; activity: string | null };
 export type CvSkill = { id: string; name: string; function: string | null };
@@ -27,9 +35,10 @@ export async function getMyCv(): Promise<CvRecord> {
   try {
     const { data } = await apiGet<CvRecord>("/me/cv");
     return data ?? null;
-  } catch (e: any) {
-    if (e?.status === 404) return null;
-    throw e;
+  } catch (e: unknown) {
+    const err = e as ServerError;
+    if (err?.status === 404) return null;
+    throw err;
   }
 }
 

@@ -56,7 +56,7 @@ export function OfferComposer({
         setSubmitError(res.message);
         if (res.fieldErrors) {
           const mapped: StepErrors = {};
-          for (const [k, v] of Object.entries(res.fieldErrors as Record<string, any>)) mapped[k] = String((v as any)?.code ?? "INVALID");
+          for (const [k, v] of Object.entries(res.fieldErrors as Record<string, { code?: string }>)) mapped[k] = String(v.code ?? "INVALID");
           if (Object.keys(mapped).length) setErrors(mapped);
         }
         return;

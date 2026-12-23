@@ -105,7 +105,7 @@ export function CandidateActions({
           </Button>
         }
       >
-        Vous venez d'ajouter un collaborateur à votre niche de travail
+        Vous venez d&apos;ajouter un collaborateur à votre niche de travail
       </Modal>
     </div>
   );

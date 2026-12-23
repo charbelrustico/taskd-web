@@ -25,7 +25,21 @@ export type TaskWithCandidates = {
 
 export type OfferWithTasks = Omit<Offer, "tasks"> & { tasks: TaskWithCandidates[] };
 
-function mapApplicationToCandidate(app: any): Candidate {
+type Application = {
+  collaboratorFirstName?: string;
+  firstName?: string;
+  collaboratorLastName?: string;
+  lastName?: string;
+  collaboratorId?: string;
+  id?: string;
+  profession?: string;
+  email?: string;
+  phoneNumber?: string;
+  quizScore?: number;
+  motivationMessage?: string;
+};
+
+function mapApplicationToCandidate(app: Application): Candidate {
   const first = app.collaboratorFirstName ?? app.firstName ?? "";
   const last = app.collaboratorLastName ?? app.lastName ?? "";
   const fullName = [first, last].filter(Boolean).join(" ") || "Candidat";
@@ -80,7 +94,7 @@ export async function getMyOffer(offerId: string): Promise<OfferWithTasks | null
     const tasksWithCandidates: TaskWithCandidates[] = await Promise.all(
       (mapped.tasks ?? []).map(async (t) => {
         try {
-          const { data: candidates } = await apiGet<any[]>(`/tasks/${t.id}/applications`);
+          const { data: candidates } = await apiGet<Application[]>(`/tasks/${t.id}/applications`);
           const list = Array.isArray(candidates) ? candidates.map(mapApplicationToCandidate) : [];
           return { ...t, candidates: list, candidateIds: list.map((c) => c.id) };
         } catch {

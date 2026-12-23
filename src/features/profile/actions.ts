@@ -11,6 +11,14 @@ import {
   replaceCvSkills as replaceCvSkillsApi,
 } from "./api";
 
+type ServerError = {
+  payload?: { message?: string };
+  message?: string;
+  fieldErrors?: unknown;
+  code?: unknown;
+  status?: number;
+};
+
 export async function addJobProfileAction(title: string) {
   const trimmed = title.trim();
   if (!trimmed) return { ok: false as const, message: "Saisissez l'intitulé du profil." };
@@ -18,8 +26,9 @@ export async function addJobProfileAction(title: string) {
     await createJobProfileApi(trimmed);
     revalidatePath("/profile/complete");
     return { ok: true as const };
-  } catch (e: any) {
-    return { ok: false as const, message: e?.payload?.message ?? e?.message ?? "Impossible d'ajouter ce profil." };
+  } catch (e: unknown) {
+    const err = e as ServerError;
+    return { ok: false as const, message: err?.payload?.message ?? err?.message ?? "Impossible d'ajouter ce profil." };
   }
 }
 
@@ -28,8 +37,9 @@ export async function removeJobProfileAction(id: string) {
     await deleteJobProfileApi(id);
     revalidatePath("/profile/complete");
     return { ok: true as const };
-  } catch (e: any) {
-    return { ok: false as const, message: e?.payload?.message ?? "Impossible de supprimer ce profil." };
+  } catch (e: unknown) {
+    const err = e as ServerError;
+    return { ok: false as const, message: err?.payload?.message ?? "Impossible de supprimer ce profil." };
   }
 }
 
@@ -69,8 +79,9 @@ export async function saveCvAction(input: CvSaveInput) {
     }
     revalidatePath("/profile/cv");
     return { ok: true as const };
-  } catch (e: any) {
-    const fieldErrors = e?.fieldErrors;
-    return { ok: false as const, message: e?.payload?.message ?? e?.message ?? "Impossible d'enregistrer le CV.", fieldErrors };
+  } catch (e: unknown) {
+    const err = e as ServerError;
+    const fieldErrors = err?.fieldErrors;
+    return { ok: false as const, message: err?.payload?.message ?? err?.message ?? "Impossible d'enregistrer le CV.", fieldErrors };
   }
 }

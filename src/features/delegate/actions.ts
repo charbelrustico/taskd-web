@@ -4,6 +4,14 @@ import { revalidatePath } from "next/cache";
 import { apiFetch } from "@/lib/api-client";
 import { createOffer, updateOffer, createTask, replaceTaskSkills, saveTaskQuiz, publishTask } from "./api";
 
+type ServerError = {
+  payload?: { message?: string };
+  message?: string;
+  fieldErrors?: unknown;
+  code?: unknown;
+  status?: number;
+};
+
 export async function createOfferAction(input: { offerId?: string; name: string; budgetMin: number; budgetMax: number }) {
   try {
     if (input.offerId) {
@@ -24,8 +32,9 @@ export async function createOfferAction(input: { offerId?: string; name: string;
     });
     revalidatePath("/my-offers");
     return { ok: true as const, offerId: offer.id as string };
-  } catch (e: any) {
-    return { ok: false as const, message: e?.payload?.message ?? e?.message ?? "Impossible d'enregistrer l'offre." , fieldErrors: e?.fieldErrors ?? {} };
+  } catch (e: unknown) {
+    const err = e as ServerError;
+    return { ok: false as const, message: err?.payload?.message ?? err?.message ?? "Impossible d'enregistrer l'offre." , fieldErrors: err?.fieldErrors ?? {} };
   }
 }
 
@@ -79,12 +88,13 @@ export async function createTaskBundleAction(input: CreateTaskBundleInput) {
     revalidatePath(`/my-offers/${input.offerId}`);
     revalidatePath("/offers");
     return { ok: true as const, taskId };
-  } catch (e: any) {
+  } catch (e: unknown) {
+    const err = e as ServerError;
     return {
       ok: false as const,
-      message: e?.payload?.message ?? e?.message ?? "Impossible de créer la tâche.",
-      fieldErrors: e?.fieldErrors ?? {},
-      code: e?.code,
+      message: err?.payload?.message ?? err?.message ?? "Impossible de créer la tâche.",
+      fieldErrors: err?.fieldErrors ?? {},
+      code: err?.code,
     };
   }
 }
@@ -93,7 +103,8 @@ export async function uploadTaskFileAction(taskId: string, formData: FormData): 
   try {
     await apiFetch(`/tasks/${taskId}/files`, { method: "POST", body: formData });
     return { ok: true };
-  } catch (e: any) {
-    return { ok: false, message: e?.payload?.message ?? e?.message ?? "Impossible d'uploader le fichier." };
+  } catch (e: unknown) {
+    const err = e as ServerError;
+    return { ok: false, message: err?.payload?.message ?? err?.message ?? "Impossible d'uploader le fichier." };
   }
 }

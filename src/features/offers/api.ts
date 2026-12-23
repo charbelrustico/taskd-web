@@ -23,6 +23,16 @@ export type PublicQuizQuestion = {
   options: { id: string; label: string }[];
 };
 
+type QuizPayload = {
+  id: string;
+  questions: Array<{
+    id: string;
+    text: string;
+    options: { id: string; label: string }[];
+    correctOptionIds?: string[];
+  }>;
+};
+
 export async function listSkills(): Promise<ApiSkill[]> {
   const { data } = await apiGet<ApiSkill[]>("/skills");
   return Array.isArray(data) ? data : [];
@@ -69,9 +79,9 @@ export async function getOffer(taskOrOfferId: string): Promise<Offer | null> {
   }
 }
 
-export async function getQuiz(taskId: string): Promise<{ id: string; questions: Array<{ id: string; text: string; options: {id:string;label:string}[]; correctOptionIds?: string[] }> } | null> {
+export async function getQuiz(taskId: string): Promise<QuizPayload | null> {
   try {
-    const { data } = await apiGet<any>(`/tasks/${taskId}/quiz`);
+    const { data } = await apiGet<QuizPayload>(`/tasks/${taskId}/quiz`);
     return data ?? null;
   } catch {
     return null;
@@ -81,10 +91,10 @@ export async function getQuiz(taskId: string): Promise<{ id: string; questions: 
 export async function getPublicQuiz(taskId: string): Promise<PublicQuizQuestion[] | null> {
   const quiz = await getQuiz(taskId);
   if (!quiz?.questions) return null;
-  return quiz.questions.map((q: any) => ({
+  return quiz.questions.map((q) => ({
     id: q.id,
     text: q.text,
-    options: (q.options ?? []).map((o: any) => ({ id: o.id, label: o.label })),
+    options: (q.options ?? []).map((o) => ({ id: o.id, label: o.label })),
   }));
 }
 

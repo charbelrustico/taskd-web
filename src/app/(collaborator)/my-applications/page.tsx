@@ -24,7 +24,7 @@ export default async function MyApplicationsPage() {
     <PageShell title="Mes candidatures">
       <div className={styles.content}>
         <p className={styles.intro}>
-          Suivez l'avancement de vos candidatures et retrouvez les tâches associées.
+          Suivez l&apos;avancement de vos candidatures et retrouvez les tâches associées.
         </p>
 
         {applications.length === 0 ? (

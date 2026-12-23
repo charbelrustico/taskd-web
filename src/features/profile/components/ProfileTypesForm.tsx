@@ -122,7 +122,7 @@ export function ProfileTypesForm({
         <div className={styles.actions}>
           {canSkip ? (
             <ButtonLink href="/dashboard?welcome=1" variant="secondary" size="md">
-              Passer pour l'instant
+              Passer pour l&apos;instant
             </ButtonLink>
           ) : (
             <Button size="md" variant="secondary" onClick={() => router.back()}>

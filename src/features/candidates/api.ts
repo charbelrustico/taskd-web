@@ -2,10 +2,31 @@
 import { apiGet } from "@/lib/api-client";
 import type { Candidate } from "@/lib/domain";
 
-function mapProfileToCandidate(profile: any): Candidate {
+type CollaboratorProfile = {
+  firstName?: string;
+  lastName?: string;
+  cv?: {
+    experiences?: Array<{
+      id: string;
+      name: string;
+      activity: string;
+      startDate: string;
+      endDate: string;
+    }>;
+    biography?: string;
+    function?: string;
+  };
+  collaboratorId?: string;
+  id?: string;
+  email?: string;
+  phoneNumber?: string;
+  profession?: string;
+};
+
+function mapProfileToCandidate(profile: CollaboratorProfile): Candidate {
   const fullName = [profile.firstName, profile.lastName].filter(Boolean).join(" ") || "Candidat";
   const cv = profile.cv;
-  const experiences = (cv?.experiences ?? []).map((e: any) => ({
+  const experiences = (cv?.experiences ?? []).map((e) => ({
     id: e.id,
     organization: e.name ?? "",
     title: e.activity ?? "",
@@ -41,7 +62,7 @@ export async function listCandidates(): Promise<Candidate[]> {
 
 export async function getCandidate(candidateId: string): Promise<Candidate | null> {
   try {
-    const { data } = await apiGet<any>(`/collaborators/${candidateId}/profile`);
+    const { data } = await apiGet<CollaboratorProfile>(`/collaborators/${candidateId}/profile`);
     return mapProfileToCandidate(data);
   } catch {
     return null;

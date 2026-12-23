@@ -79,7 +79,8 @@ export function TaskWizard({
 
   useEffect(() => {
     try {
-      const { files: _files, ...rest } = draft;
+      const rest = { ...draft } as Partial<TaskDraft>;
+      delete rest.files;
       localStorage.setItem(storageKey, JSON.stringify({ stepIndex, draft: rest }));
     } catch {
       // ignore quota/storage errors
@@ -198,7 +199,7 @@ export function TaskWizard({
       )}
       {!offerId && (
         <p role="alert" style={{ color: "var(--color-danger, #c00)", marginBottom: 16 }}>
-          Aucune offre sélectionnée. <button type="button" onClick={() => router.push("/delegate/offer")} style={{ textDecoration: "underline" }}>Créer une offre</button> d'abord.
+          Aucune offre sélectionnée. <button type="button" onClick={() => router.push("/delegate/offer")} style={{ textDecoration: "underline" }}>Créer une offre</button> d&apos;abord.
         </p>
       )}
       {stepIndex === 0 && <StepTask draft={draft} errors={errors} onChange={update} onNext={nextFromTask} />}
