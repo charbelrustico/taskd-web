@@ -85,6 +85,15 @@ export default async function DashboardPage({ searchParams }: DashboardPageProps
                   </ButtonLink>
                 </Card>
                 <Card padding="lg" as="section">
+                  <h2 className={styles.cardTitle}>Mes candidatures</h2>
+                  <p className={styles.cardText}>
+                    Suivez les candidatures envoyées, retenues ou refusées.
+                  </p>
+                  <ButtonLink href="/my-applications" variant="secondary" size="md">
+                    Voir mes candidatures
+                  </ButtonLink>
+                </Card>
+                <Card padding="lg" as="section">
                   <h2 className={styles.cardTitle}>Mon profil / CV</h2>
                   <p className={styles.cardText}>
                     Mettez à jour vos profils métier, expériences et compétences pour les délégueurs.

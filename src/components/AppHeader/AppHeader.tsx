@@ -23,6 +23,7 @@ const NAV_ITEMS: Record<AppRole, readonly { label: string; href: string; matchPr
   collaborator: [
     { label: "Tableau de bord", href: "/dashboard" },
     { label: "Trouver des tâches", href: "/offers", matchPrefix: "/offers" },
+    { label: "Mes candidatures", href: "/my-applications", matchPrefix: "/my-applications" },
     { label: "Mon profil / CV", href: "/profile/cv", matchPrefix: "/profile" },
   ],
 };

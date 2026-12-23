@@ -28,8 +28,11 @@ export const config = {
   matcher: [
     "/login",
     "/register",
+    "/dashboard/:path*",
+    "/delegate/:path*",
     "/offers/:path*",
     "/my-offers/:path*",
+    "/my-applications/:path*",
     "/candidates/:path*",
     "/tasks/:path*",
     "/history/:path*",
