@@ -1,13 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { PublicUser } from "@/lib/api/contracts";
 import styles from "./AppHeader.module.css";
 
 type UserMenuProps = {
+  user: PublicUser;
   onLogout: () => Promise<void>;
 };
 
-export function UserMenu({ onLogout }: UserMenuProps) {
+function initials(user: PublicUser): string {
+  return `${user.firstName?.[0] ?? ""}${user.lastName?.[0] ?? ""}`.toUpperCase() || "?";
+}
+
+export function UserMenu({ user, onLogout }: UserMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -38,9 +44,17 @@ export function UserMenu({ onLogout }: UserMenuProps) {
         aria-haspopup="menu"
         aria-expanded={isOpen}
         onClick={() => setIsOpen((open) => !open)}
-      />
+      >
+        {initials(user)}
+      </button>
       {isOpen && (
         <div className={styles.menu} role="menu">
+          <div className={styles.userInfo}>
+            <div className={styles.userName}>
+              {user.firstName} {user.lastName}
+            </div>
+            <div className={styles.userEmail}>{user.email}</div>
+          </div>
           <form action={onLogout}>
             <button type="submit" className={styles.menuItem} role="menuitem">
               Se déconnecter

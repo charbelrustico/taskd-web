@@ -153,7 +153,7 @@ export function CvForm({
         setSubmitError(res.message ?? "Impossible d'enregistrer le CV.");
         return;
       }
-      router.push("/offers");
+      router.push("/dashboard");
       router.refresh();
     });
   }

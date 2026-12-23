@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { FormEvent } from "react";
 import { Button } from "@/ui/Button";
+import { ButtonLink } from "@/ui/ButtonLink";
 import { Icon } from "@/ui/Icon";
 import { Input } from "@/ui/Input";
 import { addJobProfileAction, removeJobProfileAction } from "../actions";
@@ -11,7 +12,13 @@ import styles from "./ProfileTypesForm.module.css";
 
 export type JobProfile = { id: string; title: string; rank: number };
 
-export function ProfileTypesForm({ initialProfiles = [] }: { initialProfiles?: JobProfile[] }) {
+export function ProfileTypesForm({
+  initialProfiles = [],
+  canSkip = false,
+}: {
+  initialProfiles?: JobProfile[];
+  canSkip?: boolean;
+}) {
   const router = useRouter();
   const [profiles, setProfiles] = useState<JobProfile[]>(initialProfiles);
   const [isAdding, setIsAdding] = useState(false);
@@ -113,9 +120,15 @@ export function ProfileTypesForm({ initialProfiles = [] }: { initialProfiles?: J
           <li className={styles.dot}>2</li>
         </ol>
         <div className={styles.actions}>
-          <Button size="md" variant="secondary" onClick={() => router.back()}>
-            Précédent
-          </Button>
+          {canSkip ? (
+            <ButtonLink href="/dashboard?welcome=1" variant="secondary" size="md">
+              Passer pour l'instant
+            </ButtonLink>
+          ) : (
+            <Button size="md" variant="secondary" onClick={() => router.back()}>
+              Précédent
+            </Button>
+          )}
           <Button size="md" onClick={next}>
             Suivant
           </Button>
