@@ -25,16 +25,16 @@ export default async function NewTaskPage({ searchParams }: Props) {
   ]);
 
   const taskList = Array.isArray(tasks) ? tasks : [];
-  const existingTaskNames = taskList
-    .filter((t: any) => t?.id !== draftTaskId)
-    .map((t: any) => String(t?.name ?? ""))
-    .filter(Boolean);
 
   // Only a draft task can be resumed/edited. Published tasks cannot be reused
   // as-is (backend rejects duplicate names within the same offer), so for them
   // we only prefill offer-level defaults (budget).
   const draftTaskId = taskList.find((t: any) => t?.status === "draft")?.id ?? null;
   const draftTask = draftTaskId ? taskList.find((t: any) => t?.id === draftTaskId) ?? null : null;
+  const existingTaskNames = taskList
+    .filter((t: any) => t?.id !== draftTaskId)
+    .map((t: any) => String(t?.name ?? ""))
+    .filter(Boolean);
   let initialDraft: Partial<TaskDraft> | undefined;
 
   if (draftTask) {
