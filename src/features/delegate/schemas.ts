@@ -88,10 +88,14 @@ export function validateQuestions(questions: readonly DraftQuestion[]): string |
 
   for (const [index, question] of questions.entries()) {
     const label = `Question ${index + 1}`;
-    if (!question.text.trim()) return `${label} : saisissez l’intitulé de la question.`;
+    const text = question.text.trim();
+    if (!text) return `${label} : saisissez l'intitulé de la question.`;
+    if (text.length < 10) return `${label} : l'intitulé doit contenir au moins 10 caractères.`;
     const filled = question.options.filter((option) => option.label.trim());
     if (filled.length < 2) return `${label} : ajoutez au moins deux réponses.`;
-    if (!filled.some((option) => option.correct)) return `${label} : cochez au moins une bonne réponse.`;
+    if (filled.length > 6) return `${label} : 6 réponses maximum.`;
+    const correctCount = filled.filter((option) => option.correct).length;
+    if (correctCount !== 1) return `${label} : cochez une seule bonne réponse.`;
   }
   return null;
 }

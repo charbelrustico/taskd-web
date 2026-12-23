@@ -98,7 +98,7 @@ export function mapOfferDetail(offer: ApiOffer, tasks: ApiTask[], delegatorName 
     deadline: first ? toIsoDate(first.deadline) : toIsoDate(offer.createdAt),
     delegatorName,
     thumbnail: DEFAULT_THUMBNAIL,
-    availableTasks: tasks.filter((t) => t.status === "published" || t.status === "selecting").length,
+    availableTasks: tasks.length > 0 ? tasks.length : (offer.taskCount ?? 0),
     rating: 0,
     reviewCount: 0,
     attachments: [],

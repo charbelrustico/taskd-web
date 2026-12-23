@@ -11,9 +11,26 @@ import { createOfferAction } from "../actions";
 import { WizardShell } from "./WizardShell";
 import styles from "./OfferComposer.module.css";
 
-export function OfferComposer() {
+type InitialOffer = {
+  name: string;
+  budgetMin: string;
+  budgetMax: string;
+  description?: string;
+};
+
+export function OfferComposer({
+  offerId,
+  initialOffer,
+}: {
+  offerId?: string;
+  initialOffer?: InitialOffer;
+}) {
   const router = useRouter();
-  const [values, setValues] = useState({ name: "", budgetMin: "", budgetMax: "" });
+  const [values, setValues] = useState({
+    name: initialOffer?.name ?? "",
+    budgetMin: initialOffer?.budgetMin ?? "",
+    budgetMax: initialOffer?.budgetMax ?? "",
+  });
   const [errors, setErrors] = useState<StepErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -30,6 +47,7 @@ export function OfferComposer() {
     setSubmitError(null);
     startTransition(async () => {
       const res = await createOfferAction({
+        offerId,
         name: values.name.trim(),
         budgetMin: Number(values.budgetMin),
         budgetMax: Number(values.budgetMax),
@@ -48,7 +66,7 @@ export function OfferComposer() {
   }
 
   return (
-    <WizardShell title="Associez une ou plusieurs tâches" imageSrc="/images/delegate/offer.png">
+    <WizardShell title={offerId ? "Modifier une offre" : "Associez une ou plusieurs tâches"} imageSrc="/images/delegate/offer.png">
       <p className={styles.lead}>
         Donnez un nom à votre offre et fixez un budget général, puis ajoutez les tâches à confier à vos collaborateurs.
       </p>
@@ -92,8 +110,8 @@ export function OfferComposer() {
 
       {submitError && <p role="alert" style={{ color: "var(--color-danger, #c00)" }}>{submitError}</p>}
 
-      <Button size="md" onClick={addTask} className={styles.add} isLoading={isPending} loadingLabel="Création...">
-        Ajouter une tâche
+      <Button size="md" onClick={addTask} className={styles.add} isLoading={isPending} loadingLabel={offerId ? "Enregistrement..." : "Création..."}>
+        {offerId ? "Enregistrer et continuer" : "Ajouter une tâche"}
       </Button>
     </WizardShell>
   );

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PageShell } from "@/components/PageShell";
 import { MyOfferCard, TaskCandidates, TaskTabs, getMyOffer } from "@/features/my-offers";
@@ -26,11 +26,16 @@ export default async function MyOfferPage({ params, searchParams }: MyOfferPageP
 
   return (
     <PageShell>
-      <div className={styles.toolbar}>
+            <div className={styles.toolbar}>
         <h1 className={styles.heading}>{offer.title}</h1>
-        <ButtonLink href="/delegate/task" size="md">
-          Ajouter une tâche
-        </ButtonLink>
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+          <ButtonLink href={`/delegate/offer?offerId=${encodeURIComponent(offer.id)}`} size="md" variant="secondary">
+            Modifier l'offre
+          </ButtonLink>
+          <ButtonLink href={`/delegate/task?offerId=${encodeURIComponent(offer.id)}`} size="md">
+            Ajouter une tâche
+          </ButtonLink>
+        </div>
       </div>
 
       <MyOfferCard offer={offer} />

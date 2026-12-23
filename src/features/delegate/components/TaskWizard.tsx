@@ -37,14 +37,21 @@ const IMAGES: Record<number, string> = {
 
 export function TaskWizard({
   offerId,
+  taskId,
   catalogSkills = [],
+  initialDraft,
 }: {
   offerId?: string;
+  taskId?: string;
   catalogSkills?: Array<{ id: string; name: string }>;
+  initialDraft?: Partial<TaskDraft>;
 }) {
   const router = useRouter();
   const [stepIndex, setStepIndex] = useState(0);
-  const [draft, setDraft] = useState<TaskDraft>(EMPTY_DRAFT);
+  const [draft, setDraft] = useState<TaskDraft>(() => ({
+    ...EMPTY_DRAFT,
+    ...(initialDraft ?? {}),
+  }));
   const [errors, setErrors] = useState<StepErrors>({});
   const [quizError, setQuizError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -88,6 +95,7 @@ export function TaskWizard({
     startTransition(async () => {
       setSubmitError(null);
       const res = await createTaskBundleAction({
+        taskId,
         offerId,
         name: draft.name.trim(),
         description: draft.description.trim(),
@@ -97,7 +105,7 @@ export function TaskWizard({
         requiredLevel: draft.level,
         skillIds: draft.skills,
         questions: draft.questions.map((q) => ({
-          text: q.text.trim(),
+          statement: q.text.trim(),
           options: q.options
             .filter((o) => o.label.trim())
             .map((o) => ({ title: o.label.trim(), isCorrect: o.correct })),

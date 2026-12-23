@@ -49,7 +49,12 @@ export function StepQuiz({ questions, error, onChange, onPrevious, onFinish, isP
   function updateOption(optionId: string, patch: Partial<DraftOption>) {
     if (!active) return;
     updateActive({
-      options: active.options.map((option) => (option.id === optionId ? { ...option, ...patch } : option)),
+      options: active.options.map((option) => {
+        if (option.id === optionId) return { ...option, ...patch };
+        // Une seule bonne réponse (contrainte backend).
+        if (patch.correct === true) return { ...option, correct: false };
+        return option;
+      }),
     });
   }
 
@@ -105,6 +110,7 @@ export function StepQuiz({ questions, error, onChange, onPrevious, onFinish, isP
               <Button
                 size="md"
                 variant="dark"
+                disabled={active.options.length >= 6}
                 onClick={() => updateActive({ options: [...active.options, newOption()] })}
               >
                 <Icon name="plus" size={16} /> Option

@@ -2,10 +2,20 @@
 
 import { revalidatePath } from "next/cache";
 import { apiFetch } from "@/lib/api-client";
-import { createOffer, createTask, replaceTaskSkills, saveTaskQuiz, publishTask } from "./api";
+import { createOffer, updateOffer, createTask, replaceTaskSkills, saveTaskQuiz, publishTask } from "./api";
 
-export async function createOfferAction(input: { name: string; budgetMin: number; budgetMax: number }) {
+export async function createOfferAction(input: { offerId?: string; name: string; budgetMin: number; budgetMax: number }) {
   try {
+    if (input.offerId) {
+      await updateOffer(input.offerId, {
+        name: input.name,
+        minBudget: input.budgetMin,
+        maxBudget: input.budgetMax,
+      });
+      revalidatePath("/my-offers");
+      revalidatePath(`/my-offers/${input.offerId}`);
+      return { ok: true as const, offerId: input.offerId };
+    }
     const offer = await createOffer({
       name: input.name,
       minBudget: input.budgetMin,
@@ -15,12 +25,13 @@ export async function createOfferAction(input: { name: string; budgetMin: number
     revalidatePath("/my-offers");
     return { ok: true as const, offerId: offer.id as string };
   } catch (e: any) {
-    return { ok: false as const, message: e?.payload?.message ?? e?.message ?? "Impossible de créer l'offre." , fieldErrors: e?.fieldErrors ?? {} };
+    return { ok: false as const, message: e?.payload?.message ?? e?.message ?? "Impossible d'enregistrer l'offre." , fieldErrors: e?.fieldErrors ?? {} };
   }
 }
 
 export type CreateTaskBundleInput = {
   offerId: string;
+  taskId?: string; // when editing an existing draft
   name: string;
   description: string;
   deadline: string; // YYYY-MM-DD
@@ -28,29 +39,39 @@ export type CreateTaskBundleInput = {
   maxBudget: number;
   requiredLevel: string;
   skillIds: string[];
-  questions: Array<{ text: string; options: Array<{ title: string; isCorrect: boolean }> }>;
+  questions: Array<{ statement: string; options: Array<{ title: string; isCorrect: boolean }>; durationSeconds?: number }>;
 };
 
 export async function createTaskBundleAction(input: CreateTaskBundleInput) {
   try {
     // Backend expects ISO datetime; set to end of selected day UTC to satisfy ">= tomorrow".
     const deadlineIso = new Date(`${input.deadline}T23:59:59.000Z`).toISOString();
-    const task = await createTask(input.offerId, {
+    const taskPayload = {
       name: input.name,
       description: input.description,
       deadline: deadlineIso,
       minBudget: input.minBudget,
       maxBudget: input.maxBudget,
       requiredLevel: input.requiredLevel,
-    });
-    const taskId = task.id as string;
+    };
+
+    let taskId = input.taskId;
+    if (taskId) {
+      await apiFetch(`/tasks/${taskId}`, { method: "PATCH", body: taskPayload });
+    } else {
+      const task = await createTask(input.offerId, taskPayload);
+      taskId = task.id as string;
+    }
 
     if (input.skillIds.length > 0) {
       await replaceTaskSkills(taskId, input.skillIds);
     }
 
     if (input.questions.length > 0) {
-      await saveTaskQuiz(taskId, input.questions);
+      await saveTaskQuiz(taskId, {
+        title: `Quiz - ${input.name}`.slice(0, 160),
+        questions: input.questions,
+      });
     }
 
     await publishTask(taskId);

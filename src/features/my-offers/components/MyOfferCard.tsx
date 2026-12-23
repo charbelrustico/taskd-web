@@ -37,7 +37,7 @@ export function MyOfferCard({ offer, asLink = false }: MyOfferCardProps) {
           </div>
           <div>
             <dt className={styles.available}>
-              <Icon name="briefcase" size={14} /> Tâches disponibles :
+              <Icon name="briefcase" size={14} /> Tâches :
             </dt>
             <dd>{String(offer.availableTasks).padStart(2, "0")}</dd>
           </div>

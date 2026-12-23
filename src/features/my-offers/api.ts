@@ -56,7 +56,20 @@ export async function listMyOffers(filters: OfferFilters): Promise<Offer[]> {
     search: filters.q,
   });
   const items = data?.items ?? [];
-  return items.map((o) => mapOfferDetail(o, [], ""));
+
+  // Enrich with tasks so cards show real counts/skills/deadlines.
+  const offers = await Promise.all(
+    items.map(async (o) => {
+      try {
+        const { data: tasks } = await apiGet<ApiTask[]>(`/offers/${o.id}/tasks`);
+        return mapOfferDetail(o, Array.isArray(tasks) ? tasks : [], "");
+      } catch {
+        return mapOfferDetail(o, [], "");
+      }
+    }),
+  );
+
+  return offers;
 }
 
 export async function getMyOffer(offerId: string): Promise<OfferWithTasks | null> {
