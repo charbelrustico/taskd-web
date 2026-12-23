@@ -11,7 +11,6 @@ type Props = { searchParams: Promise<{ offerId?: string }> };
 
 function toDateInput(value: unknown): string {
   if (typeof value !== "string" || !value) return "";
-  // Accept ISO datetime or YYYY-MM-DD
   const m = value.match(/^\d{4}-\d{2}-\d{2}/);
   return m ? m[0] : "";
 }
@@ -26,14 +25,20 @@ export default async function NewTaskPage({ searchParams }: Props) {
   ]);
 
   const taskList = Array.isArray(tasks) ? tasks : [];
-  // Draft task = editable (continue). Otherwise prefill from latest task as starting point.
-  const draftTask = taskList.find((t: any) => t?.status === "draft") ?? null;
-  const sourceTask = draftTask ?? taskList[taskList.length - 1] ?? null;
+  const existingTaskNames = taskList
+    .filter((t: any) => t?.id !== draftTaskId)
+    .map((t: any) => String(t?.name ?? ""))
+    .filter(Boolean);
 
+  // Only a draft task can be resumed/edited. Published tasks cannot be reused
+  // as-is (backend rejects duplicate names within the same offer), so for them
+  // we only prefill offer-level defaults (budget).
+  const draftTaskId = taskList.find((t: any) => t?.status === "draft")?.id ?? null;
+  const draftTask = draftTaskId ? taskList.find((t: any) => t?.id === draftTaskId) ?? null : null;
   let initialDraft: Partial<TaskDraft> | undefined;
 
-  if (sourceTask) {
-    const quiz = sourceTask.status === "draft" ? await getTaskQuiz(sourceTask.id).catch(() => null) : null;
+  if (draftTask) {
+    const quiz = await getTaskQuiz(draftTask.id).catch(() => null);
     const questions = Array.isArray(quiz?.questions)
       ? quiz.questions.map((q: any, qi: number) => ({
           id: `q-${qi}-${q?.id ?? qi}`,
@@ -48,19 +53,19 @@ export default async function NewTaskPage({ searchParams }: Props) {
         }))
       : [];
 
-    const taskSkillIds = Array.isArray(sourceTask.skillIds)
-      ? sourceTask.skillIds
-      : Array.isArray(sourceTask.skills)
-        ? sourceTask.skills.map((s: any) => (typeof s === "string" ? s : s?.id)).filter(Boolean)
+    const taskSkillIds = Array.isArray(draftTask.skillIds)
+      ? draftTask.skillIds
+      : Array.isArray(draftTask.skills)
+        ? draftTask.skills.map((s: any) => (typeof s === "string" ? s : s?.id)).filter(Boolean)
         : [];
 
     initialDraft = {
-      name: String(sourceTask.name ?? ""),
-      description: String(sourceTask.description ?? ""),
-      deadline: toDateInput(sourceTask.deadline),
-      budgetMin: sourceTask.minBudget != null ? String(sourceTask.minBudget) : (offer?.minBudget != null ? String(offer.minBudget) : ""),
-      budgetMax: sourceTask.maxBudget != null ? String(sourceTask.maxBudget) : (offer?.maxBudget != null ? String(offer.maxBudget) : ""),
-      level: String(sourceTask.requiredLevel ?? "expert"),
+      name: String(draftTask.name ?? ""),
+      description: String(draftTask.description ?? ""),
+      deadline: toDateInput(draftTask.deadline),
+      budgetMin: draftTask.minBudget != null ? String(draftTask.minBudget) : (offer?.minBudget != null ? String(offer.minBudget) : ""),
+      budgetMax: draftTask.maxBudget != null ? String(draftTask.maxBudget) : (offer?.maxBudget != null ? String(offer.maxBudget) : ""),
+      level: String(draftTask.requiredLevel ?? "expert"),
       skills: taskSkillIds,
       questions,
     };
@@ -75,5 +80,13 @@ export default async function NewTaskPage({ searchParams }: Props) {
     }
   }
 
-  return <TaskWizard offerId={offerId} taskId={draftTask?.id} catalogSkills={skills} initialDraft={initialDraft} />;
+  return (
+    <TaskWizard
+      offerId={offerId}
+      taskId={draftTask?.id}
+      catalogSkills={skills}
+      initialDraft={initialDraft}
+      existingTaskNames={existingTaskNames}
+    />
+  );
 }

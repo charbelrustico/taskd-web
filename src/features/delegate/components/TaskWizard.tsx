@@ -40,11 +40,13 @@ export function TaskWizard({
   taskId,
   catalogSkills = [],
   initialDraft,
+  existingTaskNames = [],
 }: {
   offerId?: string;
   taskId?: string;
   catalogSkills?: Array<{ id: string; name: string }>;
   initialDraft?: Partial<TaskDraft>;
+  existingTaskNames?: string[];
 }) {
   const router = useRouter();
   const [stepIndex, setStepIndex] = useState(0);
@@ -72,9 +74,21 @@ export function TaskWizard({
     setStepIndex(index);
   }
 
+  function isDuplicateName(name: string): boolean {
+    const normalized = name.trim().toLocaleLowerCase();
+    return existingTaskNames.some(
+      (existing) => existing.trim().toLocaleLowerCase() === normalized,
+    );
+  }
+
   function nextFromTask() {
     const result = taskStepSchema.safeParse(draft);
     if (!result.success) return setErrors(toStepErrors(result.error));
+    if (isDuplicateName(draft.name)) {
+      return setErrors({
+        name: "Une tâche portant ce nom existe déjà dans cette offre. Choisissez un autre nom.",
+      });
+    }
     goTo(1);
   }
 
@@ -87,6 +101,10 @@ export function TaskWizard({
   function finish() {
     if (!offerId) {
       setSubmitError("Aucune offre associée. Créez d'abord une offre.");
+      return;
+    }
+    if (isDuplicateName(draft.name)) {
+      setSubmitError("Une tâche portant ce nom existe déjà dans cette offre. Modifiez le nom à l'étape « Tâches ».");
       return;
     }
     const message = validateQuestions(draft.questions);
@@ -140,6 +158,11 @@ export function TaskWizard({
 
   return (
     <WizardShell title={TITLES[stepIndex]} steps={STEPS} current={stepIndex} imageSrc={IMAGES[stepIndex]}>
+      {submitError && (
+        <p role="alert" style={{ color: "var(--color-danger, #c00)", marginBottom: 16 }}>
+          {submitError}
+        </p>
+      )}
       {!offerId && (
         <p role="alert" style={{ color: "var(--color-danger, #c00)", marginBottom: 16 }}>
           Aucune offre sélectionnée. <button type="button" onClick={() => router.push("/delegate/offer")} style={{ textDecoration: "underline" }}>Créer une offre</button> d'abord.
@@ -162,7 +185,7 @@ export function TaskWizard({
       {stepIndex === 3 && (
         <StepQuiz
           questions={draft.questions}
-          error={quizError ?? submitError}
+          error={quizError}
           onChange={(questions) => update({ questions })}
           onPrevious={() => goTo(2)}
           onFinish={finish}

@@ -1,4 +1,4 @@
-﻿# 2026-03-11 — Delegate wizard / Mes offres (web)
+﻿# 2026-12-23 — Delegate wizard / Mes offres (web)
 
 ## Contexte
 - Flux concerné: `/delegate/offer`, `/delegate/task?offerId=...`, `/my-offers`.
@@ -46,3 +46,13 @@
 
 ## Vérification
 - `cd taskd-web && npx tsc --noEmit` (OK).
+
+
+### 6) Erreur « Task name already exists in this offer » à l'étape Tests
+- Cause: le pré-remplissage recopiait le nom d'une tâche déjà publiée (non éditable), puis « Terminer » tentait de créer une nouvelle tâche avec ce même nom. L'API refusait avant la sauvegarde du quiz, et l'erreur s'affichait sur l'étape Tests.
+- `src/app/(marketing)/delegate/task/page.tsx`
+  - Pré-remplissage complet uniquement depuis une tâche en `draft` (édition) ; pour une offre avec tâches publiées, seul le budget de l'offre est prérempli (pas de collision de nom).
+  - Transmission des noms des tâches existantes (hors brouillon en cours) au wizard.
+- `src/features/delegate/components/TaskWizard.tsx`
+  - Contrôle de doublon de nom dès l'étape « Tâches » et avant soumission.
+  - Erreurs serveur affichées en haut du wizard (et non plus dans la zone des questions).
