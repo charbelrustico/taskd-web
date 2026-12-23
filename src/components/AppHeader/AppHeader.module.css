@@ -47,18 +47,78 @@
   outline-offset: 2px;
 }
 
+.logoLink {
+  display: inline-flex;
+  align-items: center;
+}
+
+.roleSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--color-chip, #f1f3f7);
+}
+
+.roleButton {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-navy);
+  font: 600 12px var(--font-montserrat), system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.roleButtonActive {
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 16, 41, 0.14);
+}
+
+.roleBadge {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--color-chip, #f1f3f7);
+  color: var(--color-navy);
+  font: 600 12px var(--font-montserrat), system-ui, sans-serif;
+  white-space: nowrap;
+}
+
 .userMenu {
   position: relative;
 }
 
 .avatar {
-  width: 32px;
-  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #c4c4c4;
+  background: var(--color-primary, #2563eb);
+  color: #ffffff;
+  font: 700 13px var(--font-montserrat), system-ui, sans-serif;
   cursor: pointer;
+}
+
+.userInfo {
+  padding: 8px 12px 10px;
+  border-bottom: 1px solid rgba(0, 16, 41, 0.08);
+  margin-bottom: 4px;
+}
+
+.userName {
+  font: 600 13px var(--font-montserrat), system-ui, sans-serif;
+  color: var(--color-navy);
+}
+
+.userEmail {
+  font: 400 12px var(--font-montserrat), system-ui, sans-serif;
+  color: #5a6478;
+  word-break: break-all;
 }
 
 .menu {

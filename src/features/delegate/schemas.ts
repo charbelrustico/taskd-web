@@ -3,6 +3,7 @@ import { z } from "zod";
 export const LEVELS = [
   { value: "beginner", label: "Débutant" },
   { value: "intermediate", label: "Intermédiaire" },
+  { value: "confirmed", label: "Confirmé" },
   { value: "expert", label: "Expert" },
 ] as const;
 
@@ -22,7 +23,7 @@ export const MAX_FILE_SIZE_BYTES = 30 * 1024 * 1024;
 
 export type DraftOption = { id: string; label: string; correct: boolean };
 export type DraftQuestion = { id: string; text: string; options: DraftOption[] };
-export type DraftFile = { id: string; name: string; size: number };
+export type DraftFile = { id: string; name: string; size: number; file?: File };
 
 export type TaskDraft = {
   name: string;
@@ -39,8 +40,8 @@ export type TaskDraft = {
 export type StepErrors = Record<string, string>;
 
 export const taskStepSchema = z.object({
-  name: z.string().trim().min(1, "Donnez un nom à la tâche."),
-  description: z.string().trim().min(10, "Décrivez la tâche en quelques mots (10 caractères minimum)."),
+  name: z.string().trim().min(5, "Donnez un nom à la tâche (5 caractères minimum)."),
+  description: z.string().trim().min(30, "Décrivez la tâche en quelques mots (30 caractères minimum)."),
   deadline: z.string().min(1, "Choisissez une deadline."),
 });
 
@@ -87,10 +88,14 @@ export function validateQuestions(questions: readonly DraftQuestion[]): string |
 
   for (const [index, question] of questions.entries()) {
     const label = `Question ${index + 1}`;
-    if (!question.text.trim()) return `${label} : saisissez l’intitulé de la question.`;
+    const text = question.text.trim();
+    if (!text) return `${label} : saisissez l'intitulé de la question.`;
+    if (text.length < 10) return `${label} : l'intitulé doit contenir au moins 10 caractères.`;
     const filled = question.options.filter((option) => option.label.trim());
     if (filled.length < 2) return `${label} : ajoutez au moins deux réponses.`;
-    if (!filled.some((option) => option.correct)) return `${label} : cochez au moins une bonne réponse.`;
+    if (filled.length > 6) return `${label} : 6 réponses maximum.`;
+    const correctCount = filled.filter((option) => option.correct).length;
+    if (correctCount !== 1) return `${label} : cochez une seule bonne réponse.`;
   }
   return null;
 }
@@ -106,7 +111,7 @@ export function validateFiles(files: readonly File[]): { accepted: DraftFile[]; 
     } else if (file.size > MAX_FILE_SIZE_BYTES) {
       errors.push(`${file.name} : dépasse 30 Mo.`);
     } else {
-      accepted.push({ id: `${file.name}-${file.size}-${file.lastModified}`, name: file.name, size: file.size });
+      accepted.push({ id: `${file.name}-${file.size}-${file.lastModified}`, name: file.name, size: file.size, file });
     }
   }
   return { accepted, errors };

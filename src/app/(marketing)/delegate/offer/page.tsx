@@ -1,8 +1,25 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { OfferComposer } from "@/features/delegate";
+import { requireRole } from "@/features/auth/session";
+import { getOffer } from "@/features/delegate/api";
 
 export const metadata: Metadata = { title: "Créer une offre" };
 
-export default function NewOfferPage() {
-  return <OfferComposer />;
+type Props = { searchParams: Promise<{ offerId?: string }> };
+
+export default async function NewOfferPage({ searchParams }: Props) {
+  await requireRole("delegator");
+  const { offerId } = await searchParams;
+  const offer = offerId ? await getOffer(offerId).catch(() => null) : null;
+
+  const initialOffer = offer
+    ? {
+        name: String(offer.name ?? ""),
+        budgetMin: offer.minBudget != null ? String(offer.minBudget) : "",
+        budgetMax: offer.maxBudget != null ? String(offer.maxBudget) : "",
+        description: String(offer.description ?? ""),
+      }
+    : undefined;
+
+  return <OfferComposer key={offerId ?? "new"} offerId={offerId} initialOffer={initialOffer} />;
 }

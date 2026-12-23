@@ -1,39 +1,78 @@
-"use client";
+﻿"use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Input } from "@/ui/Input";
 import { offerSchema, toStepErrors } from "../schemas";
 import type { StepErrors } from "../schemas";
+import { createOfferAction } from "../actions";
 import { WizardShell } from "./WizardShell";
 import styles from "./OfferComposer.module.css";
 
-export function OfferComposer() {
+type InitialOffer = {
+  name: string;
+  budgetMin: string;
+  budgetMax: string;
+  description?: string;
+};
+
+export function OfferComposer({
+  offerId,
+  initialOffer,
+}: {
+  offerId?: string;
+  initialOffer?: InitialOffer;
+}) {
   const router = useRouter();
-  const [values, setValues] = useState({ name: "", budgetMin: "", budgetMax: "" });
+  const [values, setValues] = useState({
+    name: initialOffer?.name ?? "",
+    budgetMin: initialOffer?.budgetMin ?? "",
+    budgetMax: initialOffer?.budgetMax ?? "",
+  });
   const [errors, setErrors] = useState<StepErrors>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
 
   function update(key: keyof typeof values, value: string) {
     setValues((previous) => ({ ...previous, [key]: value }));
     setErrors({});
+    setSubmitError(null);
   }
 
   function addTask() {
     const result = offerSchema.safeParse(values);
     if (!result.success) return setErrors(toStepErrors(result.error));
-    router.push("/delegate/task");
+    setSubmitError(null);
+    startTransition(async () => {
+      const res = await createOfferAction({
+        offerId,
+        name: values.name.trim(),
+        budgetMin: Number(values.budgetMin),
+        budgetMax: Number(values.budgetMax),
+      });
+      if (!res.ok) {
+        setSubmitError(res.message);
+        if (res.fieldErrors) {
+          const mapped: StepErrors = {};
+          for (const [k, v] of Object.entries(res.fieldErrors as Record<string, { code?: string }>)) mapped[k] = String(v.code ?? "INVALID");
+          if (Object.keys(mapped).length) setErrors(mapped);
+        }
+        return;
+      }
+      router.push(`/delegate/task?offerId=${encodeURIComponent(res.offerId)}`);
+    });
   }
 
   return (
-    <WizardShell title="Associez une ou plusieurs tâches" imageSrc="/images/delegate/offer.png">
+    <WizardShell title={offerId ? "Modifier une offre" : "Associez une ou plusieurs tâches"} imageSrc="/images/delegate/offer.png">
       <p className={styles.lead}>
         Donnez un nom à votre offre et fixez un budget général, puis ajoutez les tâches à confier à vos collaborateurs.
       </p>
 
       <Input
-        label="Nom de l’offre"
+        label="Nom de l'offre"
         value={values.name}
         onChange={(event) => update("name", event.target.value)}
         error={errors.name}
@@ -69,8 +108,10 @@ export function OfferComposer() {
         <p className={styles.tasksEmpty}>Aucune tâche pour le moment.</p>
       </Card>
 
-      <Button size="md" onClick={addTask} className={styles.add}>
-        Ajouter une tâche
+      {submitError && <p role="alert" style={{ color: "var(--color-danger, #c00)" }}>{submitError}</p>}
+
+      <Button size="md" onClick={addTask} className={styles.add} isLoading={isPending} loadingLabel={offerId ? "Enregistrement..." : "Création..."}>
+        {offerId ? "Enregistrer et continuer" : "Ajouter une tâche"}
       </Button>
     </WizardShell>
   );

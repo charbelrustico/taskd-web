@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Button } from "@/ui/Button";
 import { Icon } from "@/ui/Icon";
 import type { DraftOption, DraftQuestion } from "../schemas";
@@ -10,6 +10,7 @@ type StepQuizProps = {
   onChange: (questions: DraftQuestion[]) => void;
   onPrevious: () => void;
   onFinish: () => void;
+  isPending?: boolean;
 };
 
 let counter = 0;
@@ -23,7 +24,7 @@ function newQuestion(): DraftQuestion {
   return { id: nextId("question"), text: "", options: [newOption(), newOption(), newOption(), newOption()] };
 }
 
-export function StepQuiz({ questions, error, onChange, onPrevious, onFinish }: StepQuizProps) {
+export function StepQuiz({ questions, error, onChange, onPrevious, onFinish, isPending }: StepQuizProps) {
   const [activeIndex, setActiveIndex] = useState(0);
 
   const active = questions[Math.min(activeIndex, Math.max(questions.length - 1, 0))];
@@ -48,7 +49,12 @@ export function StepQuiz({ questions, error, onChange, onPrevious, onFinish }: S
   function updateOption(optionId: string, patch: Partial<DraftOption>) {
     if (!active) return;
     updateActive({
-      options: active.options.map((option) => (option.id === optionId ? { ...option, ...patch } : option)),
+      options: active.options.map((option) => {
+        if (option.id === optionId) return { ...option, ...patch };
+        // Une seule bonne réponse (contrainte backend).
+        if (patch.correct === true) return { ...option, correct: false };
+        return option;
+      }),
     });
   }
 
@@ -96,7 +102,7 @@ export function StepQuiz({ questions, error, onChange, onPrevious, onFinish }: S
             <div className={styles.questionRow}>
               <input
                 className={styles.questionInput}
-                aria-label="Intitulé de la question"
+                aria-label="IntitulÃ© de la question"
                 placeholder="Mettez votre question"
                 value={active.text}
                 onChange={(event) => updateActive({ text: event.target.value })}
@@ -104,6 +110,7 @@ export function StepQuiz({ questions, error, onChange, onPrevious, onFinish }: S
               <Button
                 size="md"
                 variant="dark"
+                disabled={active.options.length >= 6}
                 onClick={() => updateActive({ options: [...active.options, newOption()] })}
               >
                 <Icon name="plus" size={16} /> Option
@@ -120,7 +127,7 @@ export function StepQuiz({ questions, error, onChange, onPrevious, onFinish }: S
                       className={styles.correctInput}
                       checked={option.correct}
                       onChange={(event) => updateOption(option.id, { correct: event.target.checked })}
-                      aria-label={`Réponse ${index + 1} correcte`}
+                      aria-label={`RÃ©ponse ${index + 1} correcte`}
                     />
                     <span className={styles.correctBox}>
                       <Icon name="check" size={16} />
@@ -128,15 +135,15 @@ export function StepQuiz({ questions, error, onChange, onPrevious, onFinish }: S
                   </label>
                   <input
                     className={styles.answerInput}
-                    aria-label={`Réponse ${index + 1}`}
-                    placeholder={`Réponse ${index + 1}`}
+                    aria-label={`RÃ©ponse ${index + 1}`}
+                    placeholder={`RÃ©ponse ${index + 1}`}
                     value={option.label}
                     onChange={(event) => updateOption(option.id, { label: event.target.value })}
                   />
                   <button
                     type="button"
                     className={styles.removeOption}
-                    aria-label={`Supprimer la réponse ${index + 1}`}
+                    aria-label={`Supprimer la rÃ©ponse ${index + 1}`}
                     onClick={() => removeOption(option.id)}
                   >
                     <Icon name="x" size={14} />
@@ -147,17 +154,18 @@ export function StepQuiz({ questions, error, onChange, onPrevious, onFinish }: S
           </div>
         </div>
       ) : (
-        <p className={styles.empty}>Aucune question pour le moment. Ajoutez-en une pour évaluer vos futurs collaborateurs.</p>
+        <p className={styles.empty}>Aucune question pour le moment. Ajoutez-en une pour Ã©valuer vos futurs collaborateurs.</p>
       )}
 
       <div className={styles.actions}>
         <Button size="md" variant="secondary" onClick={onPrevious}>
-          Précédent
+          PrÃ©cÃ©dent
         </Button>
-        <Button size="md" onClick={onFinish}>
+        <Button size="md" onClick={onFinish} isLoading={isPending} loadingLabel="Création...">
           Terminer
         </Button>
       </div>
     </div>
   );
 }
+

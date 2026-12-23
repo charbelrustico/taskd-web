@@ -1,29 +1,33 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { Suspense } from "react";
 import { OfferFilters } from "@/components/OfferFilters";
 import { PageShell } from "@/components/PageShell";
 import { MyOfferCard, listMyOffers } from "@/features/my-offers";
-import { SKILL_FILTERS } from "@/lib/mock-data";
+import { listSkills } from "@/features/offers/api";
 import { ButtonLink } from "@/ui/ButtonLink";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = { title: "Mes offres" };
 
-type MyOffersPageProps = { searchParams: Promise<{ q?: string; skill?: string }> };
+type MyOffersPageProps = { searchParams: Promise<{ q?: string; skillId?: string; skill?: string }> };
 
 export default async function MyOffersPage({ searchParams }: MyOffersPageProps) {
   const filters = await searchParams;
-  const offers = await listMyOffers(filters);
+  const skillId = filters.skillId || filters.skill;
+  const [offers, skills] = await Promise.all([
+    listMyOffers({ q: filters.q, skillId }),
+    listSkills().catch(() => []),
+  ]);
 
   return (
     <PageShell>
       <div className={styles.toolbar}>
         <div className={styles.filters}>
           <Suspense fallback={null}>
-            <OfferFilters skills={SKILL_FILTERS} />
+            <OfferFilters skills={skills} />
           </Suspense>
         </div>
-        <ButtonLink href="/delegate" size="md">
+        <ButtonLink href="/delegate/offer" size="md">
           Poster une offre
         </ButtonLink>
       </div>

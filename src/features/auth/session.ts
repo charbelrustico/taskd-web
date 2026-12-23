@@ -4,7 +4,11 @@ import { redirect } from "next/navigation";
 import { relayApiCookies } from "@/lib/api/cookies";
 import { apiGet } from "@/lib/api-client";
 import { publicUserSchema, type PublicUser } from "@/lib/api/contracts";
-import { SESSION_COOKIE } from "@/lib/constants";
+import {
+  ACTIVE_ROLE_COOKIE,
+  ACTIVE_ROLE_MAX_AGE_SECONDS,
+  SESSION_COOKIE,
+} from "@/lib/constants";
 
 export type CurrentSession =
   | { status: "authenticated"; user: PublicUser }
@@ -20,6 +24,7 @@ export async function relaySessionCookie(response: Response): Promise<void> {
 export async function destroySession(): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.delete(SESSION_COOKIE);
+  cookieStore.delete(ACTIVE_ROLE_COOKIE);
 }
 
 /** GET /api/v1/auth/me — validation serveur de la session et lecture du rôle. */
@@ -83,4 +88,43 @@ async function readableCurrentPath(): Promise<string | null> {
   const requestHeaders = await headers();
   const pathname = requestHeaders.get("x-pathname");
   return pathname?.startsWith("/") ? pathname : null;
+}
+
+export type AppRole = "delegator" | "collaborator";
+
+export function isAppRole(value: unknown): value is AppRole {
+  return value === "delegator" || value === "collaborator";
+}
+
+export function defaultRoleForUser(user: PublicUser): AppRole {
+  if (user.role === "delegator") return "delegator";
+  if (user.role === "collaborator") return "collaborator";
+  // both: défaut délégueur (ajustable) ; l'utilisateur peut basculer.
+  return "delegator";
+}
+
+/** Mode actif UI (comptes both uniquement). Pour un rôle pur, renvoie le rôle imposé. */
+export async function getActiveRole(user: PublicUser): Promise<AppRole> {
+  if (user.role !== "both") return defaultRoleForUser(user);
+  const cookieStore = await cookies();
+  const value = cookieStore.get(ACTIVE_ROLE_COOKIE)?.value;
+  return isAppRole(value) ? value : defaultRoleForUser(user);
+}
+
+export async function setActiveRoleCookie(role: AppRole): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.set(ACTIVE_ROLE_COOKIE, role, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: ACTIVE_ROLE_MAX_AGE_SECONDS,
+  });
+}
+
+export async function requireRole(role: AppRole): Promise<PublicUser> {
+  const user = await requireUser();
+  if (user.role === "both" || user.role === role) return user;
+  // Rôle connecté mais mauvais espace : renvoyer vers le point d'entrée unique.
+  redirect("/dashboard");
 }

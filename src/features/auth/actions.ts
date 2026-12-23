@@ -8,7 +8,7 @@ import {
 import { toSafePath } from "@/lib/safe-redirect";
 import { authenticate, logout, registerAccount } from "./api";
 import { loginSchema, registerSchema } from "./schemas";
-import { destroySession, relaySessionCookie } from "./session";
+import { destroySession, relaySessionCookie, requireUser, setActiveRoleCookie } from "./session";
 import type { AuthActionState } from "./types";
 
 function readText(formData: FormData, name: string): string {
@@ -79,11 +79,28 @@ export async function registerAction(_previous: AuthActionState, formData: FormD
   }
 
   await relaySessionCookie(result.response);
-  redirect(DEFAULT_REDIRECT_AFTER_REGISTER);
+  // Délégueur pur : pas d'onboarding CV imposé. Collaborateur/both : onboarding profil/CV.
+  const activeRole = parsed.data.role === "collaborator" ? "collaborator" : "delegator";
+  await setActiveRoleCookie(activeRole);
+  const destination =
+    parsed.data.role === "delegator" ? "/dashboard?welcome=1" : DEFAULT_REDIRECT_AFTER_REGISTER;
+  redirect(destination);
 }
 
 export async function logoutAction(): Promise<void> {
   await logout();
   await destroySession();
   redirect("/login");
+}
+
+/** Bascule d'espace UI pour les comptes both uniquement (aucune élévation de droits). */
+export async function switchRoleAction(formData: FormData): Promise<void> {
+  const user = await requireUser();
+  if (user.role !== "both") redirect("/dashboard");
+
+  const role = readText(formData, "role");
+  if (role === "delegator" || role === "collaborator") {
+    await setActiveRoleCookie(role);
+  }
+  redirect("/dashboard");
 }

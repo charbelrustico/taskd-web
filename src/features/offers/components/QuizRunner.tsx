@@ -1,11 +1,12 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Checkbox } from "@/ui/Checkbox";
 import { ProgressRing } from "@/ui/ProgressRing";
-import { submitQuizAction } from "../actions";
+import { submitQuizAction, submitQuizAttemptAction } from "../actions";
 import type { PublicQuizQuestion } from "../api";
 import styles from "./QuizRunner.module.css";
 
@@ -13,13 +14,16 @@ type QuizRunnerProps = {
   offerId: string;
   questions: readonly PublicQuizQuestion[];
   secondsPerQuestion?: number;
+  attemptId?: string;
 };
 
-export function QuizRunner({ offerId, questions, secondsPerQuestion = 30 }: QuizRunnerProps) {
+export function QuizRunner({ offerId, questions, secondsPerQuestion = 30, attemptId }: QuizRunnerProps) {
+  const router = useRouter();
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string[]>>({});
   const [secondsLeft, setSecondsLeft] = useState(secondsPerQuestion);
   const [isPending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
   const question = questions[index];
   const isLast = index === questions.length - 1;
@@ -27,14 +31,24 @@ export function QuizRunner({ offerId, questions, secondsPerQuestion = 30 }: Quiz
 
   const goNext = useCallback(() => {
     if (isLast) {
-      startTransition(() => {
+      startTransition(async () => {
+        setError(null);
+        if (attemptId) {
+          const res = await submitQuizAttemptAction(attemptId, answers);
+          if (!res.ok) {
+            setError(res.message ?? "Impossible de soumettre le quiz.");
+            return;
+          }
+          router.push(`/offers/${encodeURIComponent(offerId)}/quiz/result?score=${res.score ?? 0}`);
+          return;
+        }
         void submitQuizAction(offerId, answers);
       });
       return;
     }
     setIndex((current) => current + 1);
     setSecondsLeft(secondsPerQuestion);
-  }, [answers, isLast, offerId, secondsPerQuestion]);
+  }, [answers, attemptId, isLast, offerId, router, secondsPerQuestion]);
 
   useEffect(() => {
     if (isPending) return;
@@ -87,7 +101,8 @@ export function QuizRunner({ offerId, questions, secondsPerQuestion = 30 }: Quiz
             </li>
           ))}
         </ul>
-        <Button size="md" onClick={goNext} isLoading={isPending} loadingLabel="Envoi…" className={styles.next}>
+        {error && <p role="alert" style={{ color: "var(--color-danger,#c00)" }}>{error}</p>}
+        <Button size="md" onClick={goNext} isLoading={isPending} loadingLabel="Envoi..." className={styles.next}>
           {isLast ? "Terminer" : "Suivant"}
         </Button>
       </div>

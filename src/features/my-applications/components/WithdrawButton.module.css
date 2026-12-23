@@ -1,0 +1,5 @@
+.error {
+  margin: 6px 0 0;
+  color: #b42318;
+  font: 500 12px var(--font-montserrat), system-ui, sans-serif;
+}
