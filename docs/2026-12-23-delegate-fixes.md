@@ -56,3 +56,13 @@
 - `src/features/delegate/components/TaskWizard.tsx`
   - Contrôle de doublon de nom dès l'étape « Tâches » et avant soumission.
   - Erreurs serveur affichées en haut du wizard (et non plus dans la zone des questions).
+
+### 7) Pré-remplissage offre + progression du wizard
+- `src/app/(marketing)/delegate/offer/page.tsx`
+  - Mapping robuste des champs offre (`name/title`, `minBudget/budgetMin`, `maxBudget/budgetMax`) pour préremplir correctement la modification.
+  - Message explicite si l'offre ne peut pas être chargée.
+- `src/features/delegate/components/OfferComposer.tsx`
+  - Autosauvegarde locale du brouillon d'offre + restauration au rechargement.
+- `src/features/delegate/components/TaskWizard.tsx`
+  - Indicateur de brouillon enregistré automatiquement / reprise de la dernière étape.
+  - La dernière étape saisie est restaurée (localStorage) avec possibilité de revenir en arrière.

@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import { OfferComposer } from "@/features/delegate";
 import { requireRole } from "@/features/auth/session";
 import { getOffer } from "@/features/delegate/api";
@@ -11,13 +11,14 @@ export default async function NewOfferPage({ searchParams }: Props) {
   await requireRole("delegator");
   const { offerId } = await searchParams;
   const offer = offerId ? await getOffer(offerId).catch(() => null) : null;
+  const o = offer as Record<string, unknown> | null;
 
-  const initialOffer = offer
+  const initialOffer = o
     ? {
-        name: String(offer.name ?? ""),
-        budgetMin: offer.minBudget != null ? String(offer.minBudget) : "",
-        budgetMax: offer.maxBudget != null ? String(offer.maxBudget) : "",
-        description: String(offer.description ?? ""),
+        name: String(o.name ?? o.title ?? ""),
+        budgetMin: o.minBudget != null || o.budgetMin != null ? String(o.minBudget ?? o.budgetMin ?? "") : "",
+        budgetMax: o.maxBudget != null || o.budgetMax != null ? String(o.maxBudget ?? o.budgetMax ?? "") : "",
+        description: String(o.description ?? ""),
       }
     : undefined;
 

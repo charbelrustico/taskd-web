@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { Input } from "@/ui/Input";
@@ -26,11 +26,33 @@ export function OfferComposer({
   initialOffer?: InitialOffer;
 }) {
   const router = useRouter();
+  const storageKey = `taskd:offer-composer:${offerId ?? "new"}`;
   const [values, setValues] = useState({
     name: initialOffer?.name ?? "",
     budgetMin: initialOffer?.budgetMin ?? "",
     budgetMax: initialOffer?.budgetMax ?? "",
   });
+  const [restored, setRestored] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as Partial<typeof values>;
+      if (saved && typeof saved === "object") {
+        setValues((prev) => ({
+          name: saved.name ?? prev.name,
+          budgetMin: saved.budgetMin ?? prev.budgetMin,
+          budgetMax: saved.budgetMax ?? prev.budgetMax,
+        }));
+        setRestored(true);
+      }
+    } catch {}
+  }, [storageKey]);
+
+  useEffect(() => {
+    try { localStorage.setItem(storageKey, JSON.stringify(values)); } catch {}
+  }, [storageKey, values]);
   const [errors, setErrors] = useState<StepErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -61,6 +83,7 @@ export function OfferComposer({
         }
         return;
       }
+      try { localStorage.removeItem(storageKey); } catch {}
       router.push(`/delegate/task?offerId=${encodeURIComponent(res.offerId)}`);
     });
   }
@@ -70,6 +93,16 @@ export function OfferComposer({
       <p className={styles.lead}>
         Donnez un nom à votre offre et fixez un budget général, puis ajoutez les tâches à confier à vos collaborateurs.
       </p>
+      {offerId && !initialOffer && (
+        <p role="alert" style={{ color: "var(--color-danger, #c00)", marginBottom: 16 }}>
+          Impossible de charger les données de cette offre. Vérifiez le lien ou réessayez.
+        </p>
+      )}
+      {restored && (
+        <p style={{ color: "var(--color-muted, #666)", marginBottom: 16, fontSize: 14 }}>
+          Brouillon local restauré (enregistré automatiquement sur cet appareil).
+        </p>
+      )}
 
       <Input
         label="Nom de l'offre"
