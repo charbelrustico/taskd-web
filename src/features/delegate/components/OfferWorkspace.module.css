@@ -1,0 +1,47 @@
+.page { display: flex; flex-direction: column; gap: 24px; }
+.headerRow { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.kicker { margin: 0 0 6px; color: var(--color-primary); font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
+.title { margin: 0; font-size: clamp(28px, 4vw, 40px); line-height: 1.15; }
+.headerActions { display: flex; gap: 12px; flex-wrap: wrap; }
+.backLink { color: var(--color-primary); font-weight: 600; text-decoration: none; }
+.backLink:hover { text-decoration: underline; }
+.section { display: flex; flex-direction: column; gap: 16px; }
+.sectionHead { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.sectionTitle { margin: 0; font-size: 22px; }
+.sectionHint { margin: 4px 0 0; color: var(--color-muted); font-size: 14px; }
+.offerGrid { display: grid; grid-template-columns: minmax(0,2fr) minmax(0,1fr) minmax(0,1fr); gap: 16px; }
+.tasksLayout { display: grid; grid-template-columns: 320px minmax(0,1fr); gap: 20px; align-items: start; }
+.taskList { position: sticky; top: 16px; }
+.taskItems { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.taskItem { width: 100%; text-align: left; border: 1px solid var(--color-border, #e5e7eb); background: #fff; border-radius: 10px; padding: 12px 14px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+.taskItem:hover { border-color: var(--color-primary); }
+.taskItemActive { border-color: var(--color-primary); background: var(--color-surface-blue, #f3f8ff); }
+.taskItemName { font-weight: 700; color: var(--color-text); }
+.taskItemMeta { font-size: 12px; color: var(--color-muted); }
+.taskEditor { min-width: 0; }
+.editorStack { display: flex; flex-direction: column; gap: 20px; }
+.fieldGrid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; }
+.label { margin: 0 0 8px; font-weight: 700; font-size: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.selectedChip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: var(--color-surface-blue, #eef5ff); color: var(--color-primary); font-size: 13px; font-weight: 600; }
+.chipRemove { border: 0; background: none; color: inherit; cursor: pointer; font-size: 16px; line-height: 1; padding: 0; }
+.ok { margin: 0; color: #16794a; font-weight: 600; font-size: 14px; }
+.err { margin: 0; color: var(--color-danger, #c00); font-weight: 600; font-size: 14px; }
+.empty { margin: 0; color: var(--color-muted); }
+.inlineLink { color: var(--color-primary); font-weight: 600; }
+.uploadBtn { display: inline-flex; align-items: center; padding: 10px 16px; border-radius: 10px; background: var(--color-surface-blue, #eef5ff); color: var(--color-primary); font-weight: 700; cursor: pointer; }
+.fileList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.fileRow { display: grid; grid-template-columns: minmax(0,1fr) auto auto auto; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--color-border, #e5e7eb); border-radius: 10px; background: #fff; }
+.fileName { font-weight: 600; word-break: break-word; }
+.fileMeta { color: var(--color-muted); font-size: 13px; }
+.fileLink { color: var(--color-primary); font-weight: 600; text-decoration: none; }
+.fileDelete { border: 0; background: none; color: #c00; font-weight: 600; cursor: pointer; padding: 0; }
+.inlineActions { display: flex; gap: 10px; flex-wrap: wrap; }
+.questions { display: flex; flex-direction: column; gap: 16px; }
+.questionCard { border: 1px solid var(--color-border, #e5e7eb); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; background: #fcfcfd; }
+.questionHead { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.options { display: flex; flex-direction: column; gap: 10px; }
+.optionRow { display: grid; grid-template-columns: 110px minmax(0,1fr) auto; gap: 10px; align-items: center; }
+.correctLabel { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--color-text); }
+.optionInput { min-width: 0; height: 42px; padding: 0 12px; border: 1px solid #d9d9d9; border-radius: 10px; font: inherit; }
+@media (max-width: 1000px) { .tasksLayout { grid-template-columns: 1fr; } .taskList { position: static; } .offerGrid, .fieldGrid { grid-template-columns: 1fr; } .fileRow { grid-template-columns: 1fr; } .optionRow { grid-template-columns: 1fr; } }

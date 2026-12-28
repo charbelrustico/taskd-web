@@ -108,3 +108,85 @@ export async function uploadTaskFileAction(taskId: string, formData: FormData): 
     return { ok: false, message: err?.payload?.message ?? err?.message ?? "Impossible d'uploader le fichier." };
   }
 }
+
+
+export async function saveOfferSectionAction(input: { offerId: string; name: string; budgetMin: number; budgetMax: number }) {
+  try {
+    await updateOffer(input.offerId, {
+      name: input.name,
+      minBudget: input.budgetMin,
+      maxBudget: input.budgetMax,
+    });
+    revalidatePath("/my-offers");
+    revalidatePath(`/my-offers/${input.offerId}`);
+    revalidatePath(`/my-offers/${input.offerId}/edit`);
+    return { ok: true as const };
+  } catch (e: unknown) {
+    const err = e as ServerError;
+    return { ok: false as const, message: err?.payload?.message ?? err?.message ?? "Impossible d'enregistrer l'offre." };
+  }
+}
+
+export async function saveTaskSectionAction(input: {
+  offerId: string;
+  taskId: string;
+  name: string;
+  description: string;
+  deadline: string;
+  minBudget: number;
+  maxBudget: number;
+  requiredLevel: string;
+  skillIds: string[];
+}) {
+  try {
+    const deadlineIso = new Date(`${input.deadline}T23:59:59.000Z`).toISOString();
+    await apiFetch(`/tasks/${input.taskId}`, {
+      method: "PATCH",
+      body: {
+        name: input.name,
+        description: input.description,
+        deadline: deadlineIso,
+        minBudget: input.minBudget,
+        maxBudget: input.maxBudget,
+        requiredLevel: input.requiredLevel,
+      },
+    });
+    await replaceTaskSkills(input.taskId, input.skillIds);
+    revalidatePath(`/my-offers/${input.offerId}`);
+    revalidatePath(`/my-offers/${input.offerId}/edit`);
+    return { ok: true as const };
+  } catch (e: unknown) {
+    const err = e as ServerError;
+    return { ok: false as const, message: err?.payload?.message ?? err?.message ?? "Impossible d'enregistrer la tâche." };
+  }
+}
+
+export async function saveTaskQuizAction(input: {
+  offerId: string;
+  taskId: string;
+  taskName: string;
+  questions: Array<{ statement: string; options: Array<{ title: string; isCorrect: boolean }>; durationSeconds?: number }>;
+}) {
+  try {
+    await saveTaskQuiz(input.taskId, {
+      title: `Quiz - ${input.taskName}`.slice(0, 160),
+      questions: input.questions,
+    });
+    revalidatePath(`/my-offers/${input.offerId}/edit`);
+    return { ok: true as const };
+  } catch (e: unknown) {
+    const err = e as ServerError;
+    return { ok: false as const, message: err?.payload?.message ?? err?.message ?? "Impossible d'enregistrer le quiz." };
+  }
+}
+
+export async function deleteTaskFileAction(input: { offerId: string; fileId: string }) {
+  try {
+    await apiFetch(`/files/${input.fileId}`, { method: "DELETE" });
+    revalidatePath(`/my-offers/${input.offerId}/edit`);
+    return { ok: true as const };
+  } catch (e: unknown) {
+    const err = e as ServerError;
+    return { ok: false as const, message: err?.payload?.message ?? err?.message ?? "Impossible de supprimer le fichier." };
+  }
+}
