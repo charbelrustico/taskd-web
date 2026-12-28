@@ -1,4 +1,4 @@
-﻿import "server-only";
+import "server-only";
 import { apiGet, apiPost } from "@/lib/api-client";
 import type { Offer } from "@/lib/domain";
 import {
@@ -27,8 +27,9 @@ type QuizPayload = {
   id: string;
   questions: Array<{
     id: string;
-    text: string;
-    options: { id: string; label: string }[];
+    text?: string;
+    statement?: string;
+    options: { id: string; label?: string; title?: string }[];
     correctOptionIds?: string[];
   }>;
 };
@@ -93,8 +94,8 @@ export async function getPublicQuiz(taskId: string): Promise<PublicQuizQuestion[
   if (!quiz?.questions) return null;
   return quiz.questions.map((q) => ({
     id: q.id,
-    text: q.text,
-    options: (q.options ?? []).map((o) => ({ id: o.id, label: o.label })),
+    text: q.statement ?? q.text ?? "",
+    options: (q.options ?? []).map((o) => ({ id: o.id, label: o.title ?? o.label ?? "" })),
   }));
 }
 
