@@ -28,7 +28,7 @@ export default async function EditOfferPage({ params, searchParams }: Props) {
 
   const taskList = Array.isArray(tasks) ? tasks : [];
   const tasksWithDetails = await Promise.all(
-    taskList.map(async (t: any) => {
+    taskList.map(async (t: { id: string }) => {
       const [quiz, files] = await Promise.all([
         getTaskQuiz(t.id).catch(() => null),
         listTaskFiles(t.id).catch(() => []),
@@ -40,8 +40,8 @@ export default async function EditOfferPage({ params, searchParams }: Props) {
   return (
     <PageShell>
       <OfferWorkspace
-        offer={offer as any}
-        tasks={tasksWithDetails as any}
+        offer={offer as unknown as ComponentProps<typeof OfferWorkspace>["offer"]}
+        tasks={tasksWithDetails as unknown as ComponentProps<typeof OfferWorkspace>["tasks"]}
         catalogSkills={skills}
         selectedTaskId={selectedTaskId}
       />

@@ -4,14 +4,11 @@ import { useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
-import { Chip } from "@/ui/Chip";
 import { ChipButton } from "@/ui/Chip";
-import { Icon } from "@/ui/Icon";
 import { Input } from "@/ui/Input";
 import { Select } from "@/ui/Select";
 import { Textarea } from "@/ui/Textarea";
-import { formatBudget } from "@/lib/format";
-import { LEVELS, toStepErrors, validateQuestions, type DraftQuestion, type DraftOption, type StepErrors } from "../schemas";
+import { LEVELS, validateQuestions, type DraftQuestion, type DraftOption } from "../schemas";
 import { saveOfferSectionAction, saveTaskSectionAction, saveTaskQuizAction, uploadTaskFileAction, deleteTaskFileAction } from "../actions";
 import styles from "./OfferWorkspace.module.css";
 
@@ -104,10 +101,10 @@ export function OfferWorkspace({
       <div className={styles.headerRow}>
         <div>
           <p className={styles.kicker}>Espace offre</p>
-          <h1 className={styles.title}>{offerName || "Modifier l'offre"}</h1>
+          <h1 className={styles.title}>{offerName || "Modifier l&apos;offre"}</h1>
         </div>
         <div className={styles.headerActions}>
-          <Link className={styles.backLink} href={`/my-offers/${offer.id}`}>← Retour à l'offre</Link>
+          <Link className={styles.backLink} href={`/my-offers/${offer.id}`}>← Retour à l&apos;offre</Link>
           <Link className={styles.backLink} href={`/delegate/task?offerId=${encodeURIComponent(offer.id)}`}>+ Nouvelle tâche</Link>
         </div>
       </div>
@@ -115,14 +112,14 @@ export function OfferWorkspace({
       <Card padding="lg" className={styles.section}>
         <div className={styles.sectionHead}>
           <div>
-            <h2 className={styles.sectionTitle}>Informations de l'offre</h2>
+            <h2 className={styles.sectionTitle}>Informations de l&apos;offre</h2>
             <p className={styles.sectionHint}>Modifiez le nom et le budget général. Sauvegarde serveur par section.</p>
           </div>
-          <Button size="md" onClick={saveOffer} isLoading={isPending} loadingLabel="Enregistrement...">Enregistrer l'offre</Button>
+          <Button size="md" onClick={saveOffer} isLoading={isPending} loadingLabel="Enregistrement...">Enregistrer l&apos;offre</Button>
         </div>
         {offerMsg && <p role="status" className={offerMsg.type === "ok" ? styles.ok : styles.err}>{offerMsg.text}</p>}
         <div className={styles.offerGrid}>
-          <Input label="Nom de l'offre" value={offerName} onChange={(e) => setOfferName(e.target.value)} />
+          <Input label="Nom de l&apos;offre" value={offerName} onChange={(e) => setOfferName(e.target.value)} />
           <Input label="Budget min (XOF)" type="number" min={0} value={offerMin} onChange={(e) => setOfferMin(e.target.value)} />
           <Input label="Budget max (XOF)" type="number" min={0} value={offerMax} onChange={(e) => setOfferMax(e.target.value)} />
         </div>
@@ -157,7 +154,7 @@ export function OfferWorkspace({
           {activeTask ? (
             <TaskEditor key={activeTask.id} offerId={offer.id} task={activeTask} catalogSkills={catalogSkills} />
           ) : (
-            <Card padding="lg" className={styles.section}><p className={styles.empty}>Sélectionnez une tâche pour l'éditer.</p></Card>
+            <Card padding="lg" className={styles.section}><p className={styles.empty}>Sélectionnez une tâche pour l&apos;éditer.</p></Card>
           )}
         </div>
       </div>
