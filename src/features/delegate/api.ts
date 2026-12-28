@@ -63,3 +63,21 @@ export async function getTaskQuiz(taskId: string) {
   const { data } = await apiGet<TaskQuiz>(`/tasks/${taskId}/quiz`);
   return data ?? null;
 }
+
+
+export type TaskFile = { id: string; name: string; sizeBytes?: number; createdAt?: string };
+
+export async function listTaskFiles(taskId: string): Promise<TaskFile[]> {
+  const { data } = await apiGet<TaskFile[]>(`/tasks/${taskId}/files`);
+  return Array.isArray(data) ? data : [];
+}
+
+export async function deleteTaskFile(fileId: string) {
+  const { data } = await apiFetch<unknown>(`/files/${fileId}`, { method: "DELETE" });
+  return data;
+}
+
+export async function updateTask(taskId: string, input: Partial<CreateTaskInput>) {
+  const { data } = await apiFetch<unknown>(`/tasks/${taskId}`, { method: "PATCH", body: input });
+  return data;
+}

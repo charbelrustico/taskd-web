@@ -56,3 +56,19 @@
 - `src/features/delegate/components/TaskWizard.tsx`
   - Contrôle de doublon de nom dès l'étape « Tâches » et avant soumission.
   - Erreurs serveur affichées en haut du wizard (et non plus dans la zone des questions).
+
+### 7) Pré-remplissage offre + progression du wizard
+- `src/app/(marketing)/delegate/offer/page.tsx`
+  - Mapping robuste des champs offre (`name/title`, `minBudget/budgetMin`, `maxBudget/budgetMax`) pour préremplir correctement la modification.
+  - Message explicite si l'offre ne peut pas être chargée.
+- `src/features/delegate/components/OfferComposer.tsx`
+  - Autosauvegarde locale du brouillon d'offre + restauration au rechargement.
+- `src/features/delegate/components/TaskWizard.tsx`
+  - Indicateur de brouillon enregistré automatiquement / reprise de la dernière étape.
+  - La dernière étape saisie est restaurée (localStorage) avec possibilité de revenir en arrière.
+### 8) Workspace d'édition unifié (implémentation)
+- **Routing/header**: déplacement des pages auth-only `delegate/offer` et `delegate/task` sous `src/app/(delegator)/...` (même URL) pour utiliser le header connecté (`AppHeader`). Les anciennes copies marketing (sauf landing `/delegate`) supprimées.
+- **Nouvelle page**: `src/app/(delegator)/my-offers/[offerId]/edit/page.tsx` (workspace unique).
+- **UI**: `src/features/delegate/components/OfferWorkspace.tsx` (+ CSS) pour éditer sur une page: infos offre, liste des tâches, détail tâche (nom/description/deadline/niveau/budget/compétences), pièces jointes (liste/ouvrir/supprimer/upload), quiz (édition + enregistrement).
+- **API/actions**: ajout `listTaskFiles`, `deleteTaskFile`, `updateTask` + actions serveur `saveOfferSectionAction`, `saveTaskSectionAction`, `saveTaskQuizAction`, `deleteTaskFileAction`.
+- **Navigation**: "Modifier l'offre" depuis le détail mène au workspace `/my-offers/[offerId]/edit`.

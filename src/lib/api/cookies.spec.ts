@@ -81,4 +81,76 @@ describe("TECH-02 relayApiCookies", () => {
       expect.objectContaining({ secure: true }),
     );
   });
+
+
+  it("Given a cookie header with domain, When parsing it, Then domain is extracted", () => {
+    const header = "taskd_session=token; Domain=example.com; Path=/";
+
+    const result = parseSetCookie(header);
+
+    expect(result).toMatchObject({
+      name: "taskd_session",
+      options: { domain: "example.com", path: "/" },
+    });
+  });
+
+  it("Given an invalid max-age and unknown samesite, When parsing, Then invalid values are ignored", () => {
+    const header = "a=b; Max-Age=abc; SameSite=weird";
+
+    const result = parseSetCookie(header);
+
+    expect(result).toEqual({ name: "a", options: { value: "b" } });
+  });
+});
+
+describe("TECH-02 relayApiCookies fallbacks", () => {
+  it("Given no getSetCookie function, When relaying a cookie, Then the single header is used", async () => {
+    const response = {
+      headers: {
+        get: (name: string) => (name === "set-cookie" ? "taskd_session=tok; Path=/" : null),
+      },
+    } as unknown as Response;
+
+    await relayApiCookies(response);
+
+    expect(setCookie).toHaveBeenCalledWith(
+      "taskd_session",
+      "tok",
+      expect.objectContaining({ path: "/", secure: false }),
+    );
+  });
+
+  it("Given no getSetCookie function and no header, When relaying, Then nothing is set", async () => {
+    const response = {
+      headers: {
+        get: () => null,
+      },
+    } as unknown as Response;
+
+    await relayApiCookies(response);
+
+    expect(setCookie).not.toHaveBeenCalled();
+  });
+
+  it("Given a malformed cookie header, When relaying, Then it is skipped", async () => {
+    const response = {
+      headers: {
+        getSetCookie: () => ["bad-header"],
+      },
+    } as unknown as Response;
+
+    await relayApiCookies(response);
+
+    expect(setCookie).not.toHaveBeenCalled();
+  });
+
+  it("Given no allowlist, When relaying cookies, Then the cookie is relayed", async () => {
+    const response = new Response(null, {
+      headers: { "set-cookie": "taskd_session=token; Path=/" },
+    });
+
+    await relayApiCookies(response);
+
+    expect(setCookie).toHaveBeenCalled();
+  });
 });

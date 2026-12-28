@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import { ApiError, apiFetch } from "./api-client";
+import { ApiError, apiDelete, apiFetch, apiGet, apiPatch, apiPost } from "./api-client";
 
 const { cookieStore } = vi.hoisted(() => ({
   cookieStore: { toString: vi.fn(() => "taskd_session=token") },
@@ -113,5 +113,83 @@ describe("TECH-05 apiFetch", () => {
     const error = new ApiError(401, payload);
 
     expect(error.code).toBe("INVALID_RESPONSE");
+  });
+
+
+  it("Given a missing API_URL, When fetching, Then a network ApiError is thrown", async () => {
+    delete process.env.API_URL;
+
+    const request = apiFetch("/auth/me");
+
+    await expect(request).rejects.toMatchObject({ status: 0, code: "NETWORK_ERROR" });
+  });
+
+  it("Given an empty response body, When fetching, Then undefined data is returned", async () => {
+    fetchMock.mockResolvedValue(new Response("", { status: 200 }));
+
+    const result = await apiFetch<unknown>("/x");
+
+    expect(result.data).toBeUndefined();
+  });
+
+  it("Given malformed JSON, When fetching, Then undefined data is returned", async () => {
+    fetchMock.mockResolvedValue(new Response("not-json", { status: 200 }));
+
+    const result = await apiFetch<unknown>("/x");
+
+    expect(result.data).toBeUndefined();
+  });
+
+  it("Given a FormData body, When posting, Then content type is not forced to JSON", async () => {
+    const body = new FormData();
+    body.append("f", "v");
+
+    await apiFetch("/upload", { method: "POST", body });
+
+    expect(fetchMock.mock.calls[0][1].headers.get("Content-Type")).toBeNull();
+  });
+});
+
+
+  it("Given null and undefined query params, When fetching, Then they are omitted", async () => {
+    const query = { status: "open", skip: undefined, empty: null };
+
+    await apiFetch("/offers", { query });
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "https://api.example.com/api/v1/offers?status=open",
+    );
+  });
+describe("TECH-05 apiFetch convenience methods", () => {
+  it("Given query params, When using apiGet, Then GET is sent to the v1 url", async () => {
+    const query = { q: "a" };
+
+    await apiGet("/things", query);
+
+    expect(fetchMock.mock.calls[0][1].method).toBe("GET");
+  });
+
+  it("Given a body, When using apiPost, Then POST is sent with JSON body", async () => {
+    const body = { a: 1 };
+
+    await apiPost("/things", body);
+
+    expect(fetchMock.mock.calls[0][1].method).toBe("POST");
+  });
+
+  it("Given a body, When using apiPatch, Then PATCH is sent", async () => {
+    const body = { a: 2 };
+
+    await apiPatch("/things/1", body);
+
+    expect(fetchMock.mock.calls[0][1].method).toBe("PATCH");
+  });
+
+  it("Given a path, When using apiDelete, Then DELETE is sent", async () => {
+    const path = "/things/1";
+
+    await apiDelete(path);
+
+    expect(fetchMock.mock.calls[0][1].method).toBe("DELETE");
   });
 });

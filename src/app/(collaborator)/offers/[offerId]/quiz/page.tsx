@@ -10,7 +10,7 @@ type QuizPageProps = { params: Promise<{ offerId: string }> };
 
 export default async function QuizPage({ params }: QuizPageProps) {
   const { offerId } = await params;
-  const [questions, attemptId] = await Promise.all([
+  const [questions, attempt] = await Promise.all([
     getPublicQuiz(offerId),
     startQuizAttemptAction(offerId),
   ]);
@@ -18,7 +18,12 @@ export default async function QuizPage({ params }: QuizPageProps) {
 
   return (
     <PageShell>
-      <QuizRunner offerId={offerId} questions={questions} attemptId={attemptId ?? undefined} />
+      <QuizRunner
+        offerId={offerId}
+        questions={questions}
+        attemptId={attempt.attemptId ?? undefined}
+        startError={attempt.error}
+      />
     </PageShell>
   );
 }

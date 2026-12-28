@@ -75,10 +75,12 @@ describe("US-05 RegisterForm", () => {
 
     fireEvent.submit(container.querySelector("form")!);
 
-    const email = await screen.findByLabelText("Email");
-    const errorId = email.getAttribute("aria-describedby");
-    expect(document.getElementById(errorId || "")).toHaveTextContent(
-      "Un compte existe déjà avec cet email.",
+    await waitFor(() =>
+      expect(
+        document.getElementById(
+          screen.getByLabelText("Email").getAttribute("aria-describedby") || "",
+        ),
+      ).toHaveTextContent("Un compte existe déjà avec cet email."),
     );
   });
 

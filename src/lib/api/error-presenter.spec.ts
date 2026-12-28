@@ -249,4 +249,80 @@ describe("US-05 error-presenter", () => {
       "Une erreur interne est survenue. Réessayez plus tard.",
     );
   });
+
+  it("Given a password INVALID_FORMAT field error, When presenting it, Then the weak password message is returned", () => {
+    const fieldErrors = { password: { code: "INVALID_FORMAT" } };
+
+    const result = presentErrorCode("VALIDATION_ERROR", { fieldErrors });
+
+    expect(result.fieldErrors.password).toEqual([
+      "Le mot de passe doit contenir au moins une lettre et un chiffre.",
+    ]);
+  });
+
+  it("Given MIN_LENGTH without params, When presenting it, Then a generic min-length message is returned", () => {
+    const fieldErrors = { a: { code: "MIN_LENGTH" } };
+
+    const result = presentErrorCode("VALIDATION_ERROR", { fieldErrors });
+
+    expect(result.fieldErrors.a).toEqual(["Ce champ est trop court."]);
+  });
+
+  it("Given MAX_LENGTH without params, When presenting it, Then a generic max-length message is returned", () => {
+    const fieldErrors = { b: { code: "MAX_LENGTH" } };
+
+    const result = presentErrorCode("VALIDATION_ERROR", { fieldErrors });
+
+    expect(result.fieldErrors.b).toEqual(["Ce champ est trop long."]);
+  });
+
+  it("Given MIN without params, When presenting it, Then a generic min message is returned", () => {
+    const fieldErrors = { c: { code: "MIN" } };
+
+    const result = presentErrorCode("VALIDATION_ERROR", { fieldErrors });
+
+    expect(result.fieldErrors.c).toEqual(["La valeur est trop petite."]);
+  });
+
+  it("Given MAX without params, When presenting it, Then a generic max message is returned", () => {
+    const fieldErrors = { d: { code: "MAX" } };
+
+    const result = presentErrorCode("VALIDATION_ERROR", { fieldErrors });
+
+    expect(result.fieldErrors.d).toEqual(["La valeur est trop grande."]);
+  });
+
+  it("Given a numeric string param, When presenting MIN_LENGTH, Then the value is parsed", () => {
+    const fieldErrors = { a: { code: "MIN_LENGTH", params: { min: "3" } } };
+
+    const result = presentErrorCode("VALIDATION_ERROR", { fieldErrors });
+
+    expect(result.fieldErrors.a).toEqual(["Au moins 3 caract\u00e8res."]);
+  });
+
+  it("Given an invalid numeric string param, When presenting MAX_LENGTH, Then a generic message is returned", () => {
+    const fieldErrors = { b: { code: "MAX_LENGTH", params: { max: "nope" } } };
+
+    const result = presentErrorCode("VALIDATION_ERROR", { fieldErrors });
+
+    expect(result.fieldErrors.b).toEqual(["Ce champ est trop long."]);
+  });
+
+  it("Given a lock duration over 60 seconds, When presenting it, Then minutes are shown", () => {
+    const retryAfterSeconds = 120;
+
+    const result = presentErrorCode("ACCOUNT_LOCKED", { retryAfterSeconds });
+
+    expect(result.message).toContain("2 minutes");
+  });
+
+  it("Given a null lock duration, When presenting it, Then the generic lock message is used", () => {
+    const retryAfterSeconds = null;
+
+    const result = presentErrorCode("ACCOUNT_LOCKED", { retryAfterSeconds });
+
+    expect(result.message).toBe(
+      "Compte temporairement verrouill\u00e9. R\u00e9essayez plus tard.",
+    );
+  });
 });

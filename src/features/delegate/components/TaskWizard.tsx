@@ -72,6 +72,7 @@ export function TaskWizard({
       if (typeof saved.stepIndex === "number" && saved.stepIndex >= 0 && saved.stepIndex <= 3) {
         setStepIndex(saved.stepIndex);
       }
+      setRestored(true);
     } catch {
       // ignore corrupted storage
     }
@@ -91,6 +92,7 @@ export function TaskWizard({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isDone, setIsDone] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const [restored, setRestored] = useState(false);
 
   function update(patch: Partial<TaskDraft>) {
     setDraft((previous) => ({ ...previous, ...patch }));
@@ -197,6 +199,9 @@ export function TaskWizard({
           {submitError}
         </p>
       )}
+      <p style={{ color: "var(--color-muted, #666)", marginBottom: 16, fontSize: 14 }}>
+        Brouillon enregistré automatiquement sur cet appareil. {restored ? "Votre dernière étape en cours a été reprise." : "Vous pouvez revenir en arrière à tout moment."}
+      </p>
       {!offerId && (
         <p role="alert" style={{ color: "var(--color-danger, #c00)", marginBottom: 16 }}>
           Aucune offre sélectionnée. <button type="button" onClick={() => router.push("/delegate/offer")} style={{ textDecoration: "underline" }}>Créer une offre</button> d&apos;abord.

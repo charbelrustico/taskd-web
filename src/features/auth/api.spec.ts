@@ -233,6 +233,31 @@ describe("US-03 registerAccount", () => {
       message: "Réponse inattendue du serveur.",
     });
   });
+
+  it("Given an ApiError, When registering, Then the error is mapped", async () => {
+    apiFetchMock.mockRejectedValue(
+      new ApiError(
+        409,
+        errorPayload({
+          statusCode: 409,
+          code: "EMAIL_ALREADY_USED",
+          fieldErrors: { email: { code: "EMAIL_ALREADY_USED" } },
+        }),
+      ),
+    );
+
+    const result = await registerAccount(registration);
+
+    expect(result).toMatchObject({ ok: false, code: "EMAIL_ALREADY_USED" });
+  });
+
+  it("Given a network failure, When registering, Then NETWORK_ERROR is returned", async () => {
+    apiFetchMock.mockRejectedValue(new Error("offline"));
+
+    const result = await registerAccount(registration);
+
+    expect(result).toMatchObject({ ok: false, code: "NETWORK_ERROR" });
+  });
 });
 
 describe("US-05 logout", () => {

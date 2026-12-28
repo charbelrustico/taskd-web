@@ -1,8 +1,8 @@
-﻿"use server";
+"use server";
 
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
-import { apiGet, apiPost } from "@/lib/api-client";
+import { apiPost } from "@/lib/api-client";
 import { applyToTask, getQuiz } from "./api";
 
 type ServerError = {
@@ -27,31 +27,37 @@ export async function applyToTaskAction(taskId: string): Promise<{ ok: boolean; 
   }
 }
 
-export async function startQuizAttemptAction(taskId: string): Promise<string | null> {
+export async function startQuizAttemptAction(taskId: string): Promise<{ attemptId: string | null; error?: string }> {
   try {
     const { data } = await apiPost<{ id: string }>(`/tasks/${taskId}/quiz-attempts`);
-    return data?.id ?? null;
-  } catch {
-    // if already started, try to get? backend returns attempt on startOrResume
-    return null;
+    return { attemptId: data?.id ?? null };
+  } catch (e: unknown) {
+    const err = e as ServerError;
+    return { attemptId: null, error: err?.payload?.message ?? err?.message ?? "Impossible de démarrer le quiz." };
   }
 }
 
 export async function submitQuizAttemptAction(
   attemptId: string,
-  answers: Record<string, string[]>,
+  answers: Array<{ questionId: string; optionId: string }>,
 ): Promise<{ ok: boolean; score?: number; message?: string }> {
-  const parsed = answersSchema.safeParse(answers);
-  const safe = parsed.success ? parsed.data : {};
   try {
-    // submit each answered question (single choice expected by backend answer endpoint)
-    for (const [questionId, optionIds] of Object.entries(safe)) {
-      const optionId = optionIds[0];
-      if (!optionId) continue;
+    // Submit each answered question in order (backend enforces question order).
+    for (const a of answers) {
+      if (!a.questionId || !a.optionId) continue;
       try {
-        await apiPost(`/quiz-attempts/${attemptId}/answers`, { questionId, optionId });
-      } catch {
-        // ignore individual answer errors (may already be saved / order issues)
+        await apiPost(`/quiz-attempts/${attemptId}/answers`, { questionId: a.questionId, optionId: a.optionId });
+      } catch (e: unknown) {
+        const err = e as ServerError;
+        // Ignore if already saved/submitted; surface other errors.
+        const code = String(err?.code ?? "");
+        if (err?.status === 409 && (code === "QUIZ_ALREADY_SUBMITTED" || code === "INVALID_STATUS" || code === "CONFLICT")) {
+          // continue
+        } else if (err?.status === 409) {
+          // unknown 409 (e.g. order) - continue, submit will reflect saved state
+        } else {
+          throw e;
+        }
       }
     }
     const { data } = await apiPost<{ score?: number }>(`/quiz-attempts/${attemptId}/submit`);

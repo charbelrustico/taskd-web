@@ -29,7 +29,7 @@ export default async function MyOfferPage({ params, searchParams }: MyOfferPageP
             <div className={styles.toolbar}>
         <h1 className={styles.heading}>{offer.title}</h1>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-          <ButtonLink href={`/delegate/offer?offerId=${encodeURIComponent(offer.id)}`} size="md" variant="secondary">
+          <ButtonLink href={`/my-offers/${offer.id}/edit`} size="md" variant="secondary">
             Modifier l&apos;offre
           </ButtonLink>
           <ButtonLink href={`/delegate/task?offerId=${encodeURIComponent(offer.id)}`} size="md">
