@@ -69,8 +69,9 @@ describe("TECH-02 relayApiCookies", () => {
     expect(setCookie).not.toHaveBeenCalled();
   });
 
-  it("Given production environment, When relaying a cookie, Then secure is forced to true", async () => {
+  it("Given COOKIE_SECURE true in production, When relaying a cookie, Then secure is true", async () => {
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("COOKIE_SECURE", "true");
     const response = responseWithCookie();
 
     await relayApiCookies(response, ["taskd_session"]);
@@ -82,6 +83,19 @@ describe("TECH-02 relayApiCookies", () => {
     );
   });
 
+  it("Given HTTP production with COOKIE_SECURE false, When relaying a cookie, Then secure is false", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("COOKIE_SECURE", "false");
+    const response = responseWithCookie();
+
+    await relayApiCookies(response, ["taskd_session"]);
+
+    expect(setCookie).toHaveBeenCalledWith(
+      "taskd_session",
+      "token",
+      expect.objectContaining({ secure: false }),
+    );
+  });
 
   it("Given a cookie header with domain, When parsing it, Then domain is extracted", () => {
     const header = "taskd_session=token; Domain=example.com; Path=/";
