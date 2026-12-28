@@ -1,4 +1,4 @@
-import { vi } from "vitest";
+﻿import { vi } from "vitest";
 import { parseSetCookie, relayApiCookies } from "./cookies";
 
 const { setCookie } = vi.hoisted(() => ({ setCookie: vi.fn() }));
@@ -13,19 +13,16 @@ afterEach(() => {
 });
 
 describe("TECH-02 parseSetCookie", () => {
-  it("Given a malformed header, When parsing it, Then null is returned", () => {
-    const header = "not-a-cookie";
-
-    const result = parseSetCookie(header);
-
-    expect(result).toBeNull();
+  it("returns null for malformed header without equals", () => {
+    expect(parseSetCookie("not-a-cookie")).toBeNull();
   });
 
-  it("Given a cookie header, When parsing it, Then the name and options are extracted", () => {
-    const header = "taskd_session=token; Path=/; Max-Age=604800; HttpOnly; Secure; SameSite=Lax";
+  it("returns null when name is empty", () => {
+    expect(parseSetCookie("=value")).toBeNull();
+  });
 
-    const result = parseSetCookie(header);
-
+  it("parses name and common options", () => {
+    const result = parseSetCookie("taskd_session=token; Path=/; Max-Age=604800; HttpOnly; Secure; SameSite=Lax; Domain=example.com");
     expect(result).toMatchObject({
       name: "taskd_session",
       options: {
@@ -35,25 +32,31 @@ describe("TECH-02 parseSetCookie", () => {
         httpOnly: true,
         secure: true,
         sameSite: "lax",
+        domain: "example.com",
       },
     });
+  });
+
+  it("ignores invalid max-age and unknown samesite", () => {
+    const result = parseSetCookie("a=b; Max-Age=abc; SameSite=weird");
+    expect(result).toEqual({ name: "a", options: { value: "b" } });
+  });
+
+  it("parses SameSite strict/none", () => {
+    expect(parseSetCookie("a=b; SameSite=Strict")?.options.sameSite).toBe("strict");
+    expect(parseSetCookie("a=b; SameSite=None")?.options.sameSite).toBe("none");
   });
 });
 
 describe("TECH-02 relayApiCookies", () => {
   function responseWithCookie() {
     return new Response(null, {
-      headers: {
-        "set-cookie": "taskd_session=token; Path=/; HttpOnly; Secure",
-      },
+      headers: { "set-cookie": "taskd_session=token; Path=/; HttpOnly; Secure" },
     });
   }
 
-  it("Given an allowed cookie, When relaying it, Then the browser cookie is set", async () => {
-    const response = responseWithCookie();
-
-    await relayApiCookies(response, ["taskd_session"]);
-
+  it("sets allowed cookie", async () => {
+    await relayApiCookies(responseWithCookie(), ["taskd_session"]);
     expect(setCookie).toHaveBeenCalledWith(
       "taskd_session",
       "token",
@@ -61,24 +64,56 @@ describe("TECH-02 relayApiCookies", () => {
     );
   });
 
-  it("Given a cookie outside the allowlist, When relaying it, Then it is ignored", async () => {
-    const response = responseWithCookie();
-
-    await relayApiCookies(response, ["other"]);
-
+  it("ignores cookie outside allowlist", async () => {
+    await relayApiCookies(responseWithCookie(), ["other"]);
     expect(setCookie).not.toHaveBeenCalled();
   });
 
-  it("Given production environment, When relaying a cookie, Then secure is forced to true", async () => {
+  it("forces secure in production", async () => {
     vi.stubEnv("NODE_ENV", "production");
-    const response = responseWithCookie();
+    await relayApiCookies(responseWithCookie(), ["taskd_session"]);
+    expect(setCookie).toHaveBeenCalledWith("taskd_session", "token", expect.objectContaining({ secure: true }));
+  });
 
-    await relayApiCookies(response, ["taskd_session"]);
+  it("does nothing when there are no set-cookie headers", async () => {
+    const response = new Response(null);
+    // ensure no getSetCookie returns empty array path
+    await relayApiCookies(response);
+    expect(setCookie).not.toHaveBeenCalled();
+  });
 
-    expect(setCookie).toHaveBeenCalledWith(
-      "taskd_session",
-      "token",
-      expect.objectContaining({ secure: true }),
-    );
+  it("supports fallback when getSetCookie is unavailable", async () => {
+    const response = {
+      headers: {
+        get: (name: string) => (name === "set-cookie" ? "taskd_session=tok; Path=/" : null),
+      },
+    } as unknown as Response;
+    await relayApiCookies(response);
+    expect(setCookie).toHaveBeenCalledWith("taskd_session", "tok", expect.objectContaining({ path: "/", secure: false }));
+  });
+
+  it("fallback returns empty when header is missing", async () => {
+    const response = {
+      headers: {
+        get: () => null,
+      },
+    } as unknown as Response;
+    await relayApiCookies(response);
+    expect(setCookie).not.toHaveBeenCalled();
+  });
+
+  it("skips malformed cookie headers", async () => {
+    const response = {
+      headers: {
+        getSetCookie: () => ["bad-header"],
+      },
+    } as unknown as Response;
+    await relayApiCookies(response);
+    expect(setCookie).not.toHaveBeenCalled();
+  });
+
+  it("relays when no allowlist is provided", async () => {
+    await relayApiCookies(responseWithCookie());
+    expect(setCookie).toHaveBeenCalled();
   });
 });

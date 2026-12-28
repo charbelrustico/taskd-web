@@ -249,4 +249,49 @@ describe("US-05 error-presenter", () => {
       "Une erreur interne est survenue. Réessayez plus tard.",
     );
   });
+
+  it("maps password INVALID_FORMAT to weak password message", () => {
+    const result = presentErrorCode("VALIDATION_ERROR", {
+      fieldErrors: { password: { code: "INVALID_FORMAT" } },
+    });
+    expect(result.fieldErrors.password).toEqual([
+      "Le mot de passe doit contenir au moins une lettre et un chiffre.",
+    ]);
+  });
+
+  it("handles MIN_LENGTH/MAX_LENGTH/MIN/MAX without numeric params", () => {
+    const result = presentErrorCode("VALIDATION_ERROR", {
+      fieldErrors: {
+        a: { code: "MIN_LENGTH" },
+        b: { code: "MAX_LENGTH" },
+        c: { code: "MIN" },
+        d: { code: "MAX" },
+      },
+    });
+    expect(result.fieldErrors.a).toEqual(["Ce champ est trop court."]);
+    expect(result.fieldErrors.b).toEqual(["Ce champ est trop long."]);
+    expect(result.fieldErrors.c).toEqual(["La valeur est trop petite."]);
+    expect(result.fieldErrors.d).toEqual(["La valeur est trop grande."]);
+  });
+
+  it("parses numeric params provided as strings and ignores invalid ones", () => {
+    const result = presentErrorCode("VALIDATION_ERROR", {
+      fieldErrors: {
+        a: { code: "MIN_LENGTH", params: { min: "3" } },
+        b: { code: "MAX_LENGTH", params: { max: "nope" } },
+      },
+    });
+    expect(result.fieldErrors.a).toEqual(["Au moins 3 caract\u00e8res."]);
+    expect(result.fieldErrors.b).toEqual(["Ce champ est trop long."]);
+  });
+
+  it("formats lock duration over 60 seconds as minutes", () => {
+    expect(presentErrorCode("ACCOUNT_LOCKED", { retryAfterSeconds: 120 }).message).toContain("2 minutes");
+  });
+
+  it("returns generic lock message when retryAfterSeconds is null", () => {
+    expect(presentErrorCode("ACCOUNT_LOCKED", { retryAfterSeconds: null }).message).toBe(
+      "Compte temporairement verrouill\u00e9. R\u00e9essayez plus tard.",
+    );
+  });
 });
