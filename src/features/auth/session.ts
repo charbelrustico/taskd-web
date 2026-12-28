@@ -116,7 +116,7 @@ export async function setActiveRoleCookie(role: AppRole): Promise<void> {
   cookieStore.set(ACTIVE_ROLE_COOKIE, role, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: process.env.COOKIE_SECURE === "true",
     path: "/",
     maxAge: ACTIVE_ROLE_MAX_AGE_SECONDS,
   });

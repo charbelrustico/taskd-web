@@ -65,8 +65,8 @@ function setCookieHeaders(response: Response): string[] {
 
 /**
  * Relaie vers le navigateur les cookies posés par l'API. L'attribut Secure est
- * imposé par l'environnement du front : l'API l'envoie toujours en prod, ce qui
- * empêcherait la connexion en HTTP local.
+ * piloté par COOKIE_SECURE : false tant que la plateforme est en HTTP, true une
+ * fois le HTTPS activé (un cookie Secure serait ignoré par le navigateur en HTTP).
  */
 export async function relayApiCookies(response: Response, allowedNames?: readonly string[]): Promise<void> {
   const cookieStore = await cookies();
@@ -79,7 +79,7 @@ export async function relayApiCookies(response: Response, allowedNames?: readonl
     const { value, ...rest } = parsed.options;
     cookieStore.set(parsed.name, value, {
       ...rest,
-      secure: process.env.NODE_ENV === "production",
+      secure: process.env.COOKIE_SECURE === "true",
     });
   }
 }
