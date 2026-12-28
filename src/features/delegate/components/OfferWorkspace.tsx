@@ -337,7 +337,7 @@ function TaskEditor({ offerId, task, catalogSkills }: { offerId: string; task: T
               <li key={f.id} className={styles.fileRow}>
                 <span className={styles.fileName}>{f.name}</span>
                 <span className={styles.fileMeta}>{formatSize(f.sizeBytes)}</span>
-                <a className={styles.fileLink} href={`/api/v1/files/${f.id}`} target="_blank" rel="noreferrer">Ouvrir</a>
+                <a className={styles.fileLink} href={`/api/files/${f.id}`} target="_blank" rel="noreferrer">Ouvrir</a>
                 <button type="button" className={styles.fileDelete} onClick={() => onDeleteFile(f.id)} disabled={isFilePending}>Supprimer</button>
               </li>
             ))}
