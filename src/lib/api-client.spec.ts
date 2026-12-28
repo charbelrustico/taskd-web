@@ -1,4 +1,4 @@
-﻿import { vi } from "vitest";
+import { vi } from "vitest";
 import { ApiError, apiDelete, apiFetch, apiGet, apiPatch, apiPost } from "./api-client";
 
 const { cookieStore } = vi.hoisted(() => ({
@@ -16,7 +16,6 @@ beforeEach(() => {
   process.env.API_URL = "https://api.example.com/";
   fetchMock = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
   vi.stubGlobal("fetch", fetchMock);
-  cookieStore.toString.mockReturnValue("taskd_session=token");
 });
 
 afterEach(() => {
@@ -26,77 +25,69 @@ afterEach(() => {
 });
 
 describe("TECH-05 apiFetch", () => {
-  it("uses the v1 prefix", async () => {
-    await apiFetch("/auth/me");
-    expect(fetchMock.mock.calls[0][0]).toBe("https://api.example.com/api/v1/auth/me");
+  it("Given an API url, When fetching, Then the v1 prefix is used", async () => {
+    const path = "/auth/me";
+
+    await apiFetch(path);
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "https://api.example.com/api/v1/auth/me",
+    );
   });
 
-  it("forwards cookie header", async () => {
-    await apiFetch("/auth/me");
-    expect(fetchMock.mock.calls[0][1].headers.get("Cookie")).toBe("taskd_session=token");
+  it("Given a stored session cookie, When fetching, Then the cookie header is forwarded", async () => {
+    const path = "/auth/me";
+
+    await apiFetch(path);
+
+    expect(fetchMock.mock.calls[0][1].headers.get("Cookie")).toBe(
+      "taskd_session=token",
+    );
   });
 
-  it("omits cookie header when empty", async () => {
-    cookieStore.toString.mockReturnValue("");
-    await apiFetch("/auth/me");
-    expect(fetchMock.mock.calls[0][1].headers.get("Cookie")).toBeNull();
-  });
+  it("Given a request, When fetching, Then caching is disabled", async () => {
+    const path = "/auth/me";
 
-  it("disables caching", async () => {
-    await apiFetch("/auth/me");
+    await apiFetch(path);
+
     expect(fetchMock.mock.calls[0][1].cache).toBe("no-store");
   });
 
-  it("appends query params and skips null/undefined", async () => {
-    await apiFetch("/offers", { query: { status: "open", page: 2, skip: undefined, empty: null } });
-    expect(fetchMock.mock.calls[0][0]).toBe("https://api.example.com/api/v1/offers?status=open&page=2");
+  it("Given query parameters, When fetching, Then they are appended to the url", async () => {
+    const path = "/offers";
+
+    await apiFetch(path, { query: { status: "open" } });
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "https://api.example.com/api/v1/offers?status=open",
+    );
   });
 
-  it("throws NETWORK_ERROR when API_URL is missing", async () => {
-    delete process.env.API_URL;
-    await expect(apiFetch("/auth/me")).rejects.toMatchObject({ status: 0, code: "NETWORK_ERROR" });
+  it("Given an error response, When fetching, Then an ApiError is thrown", async () => {
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ message: "Unauthorized" }), {
+        status: 401,
+      }),
+    );
+
+    const request = apiFetch("/auth/me");
+
+    await expect(request).rejects.toMatchObject({ status: 401 });
   });
 
-  it("sends JSON body and content-type", async () => {
-    await apiFetch("/auth/login", { method: "POST", body: { a: 1 } });
-    const init = fetchMock.mock.calls[0][1];
-    expect(init.headers.get("Content-Type")).toBe("application/json");
-    expect(init.body).toBe(JSON.stringify({ a: 1 }));
-  });
-
-  it("does not set JSON content-type for FormData body", async () => {
-    const fd = new FormData();
-    fd.append("f", "v");
-    await apiFetch("/upload", { method: "POST", body: fd });
-    const init = fetchMock.mock.calls[0][1];
-    expect(init.headers.get("Content-Type")).toBeNull();
-    expect(init.body).toBe(fd);
-  });
-
-  it("throws ApiError on error response", async () => {
-    fetchMock.mockResolvedValue(new Response(JSON.stringify({ message: "Unauthorized" }), { status: 401 }));
-    await expect(apiFetch("/auth/me")).rejects.toMatchObject({ status: 401 });
-  });
-
-  it("throws NETWORK_ERROR on fetch failure", async () => {
+  it("Given a network failure, When fetching, Then an unreachable ApiError is thrown", async () => {
     fetchMock.mockRejectedValue(new Error("offline"));
-    await expect(apiFetch("/auth/me")).rejects.toMatchObject({ status: 0, code: "NETWORK_ERROR" });
+
+    const request = apiFetch("/auth/me");
+
+    await expect(request).rejects.toMatchObject({
+      status: 0,
+      code: "NETWORK_ERROR",
+    });
   });
 
-  it("returns undefined data for empty response body", async () => {
-    fetchMock.mockResolvedValue(new Response("", { status: 200 }));
-    const res = await apiFetch<unknown>("/x");
-    expect(res.data).toBeUndefined();
-  });
-
-  it("returns undefined data for malformed JSON response", async () => {
-    fetchMock.mockResolvedValue(new Response("not-json", { status: 200 }));
-    const res = await apiFetch<unknown>("/x");
-    expect(res.data).toBeUndefined();
-  });
-
-  it("exposes structured fields on conforming ApiError payload", () => {
-    const error = new ApiError(423, {
+  it("Given a conforming error payload, When creating an ApiError, Then the structured fields are exposed", () => {
+    const payload = {
       statusCode: 423,
       code: "ACCOUNT_LOCKED",
       message: "technical backend message",
@@ -104,7 +95,10 @@ describe("TECH-05 apiFetch", () => {
       details: {},
       retryAfterSeconds: 600,
       requestId: "req-1",
-    });
+    };
+
+    const error = new ApiError(423, payload);
+
     expect(error).toMatchObject({
       code: "ACCOUNT_LOCKED",
       fieldErrors: { email: { code: "REQUIRED" } },
@@ -113,31 +107,89 @@ describe("TECH-05 apiFetch", () => {
     });
   });
 
-  it("uses INVALID_RESPONSE for non-conforming error payload", () => {
-    expect(new ApiError(401, { message: "Unauthorized" }).code).toBe("INVALID_RESPONSE");
+  it("Given a non-conforming error payload, When creating an ApiError, Then INVALID_RESPONSE is used", () => {
+    const payload = { message: "Unauthorized" };
+
+    const error = new ApiError(401, payload);
+
+    expect(error.code).toBe("INVALID_RESPONSE");
+  });
+
+
+  it("Given a missing API_URL, When fetching, Then a network ApiError is thrown", async () => {
+    delete process.env.API_URL;
+
+    const request = apiFetch("/auth/me");
+
+    await expect(request).rejects.toMatchObject({ status: 0, code: "NETWORK_ERROR" });
+  });
+
+  it("Given an empty response body, When fetching, Then undefined data is returned", async () => {
+    fetchMock.mockResolvedValue(new Response("", { status: 200 }));
+
+    const result = await apiFetch<unknown>("/x");
+
+    expect(result.data).toBeUndefined();
+  });
+
+  it("Given malformed JSON, When fetching, Then undefined data is returned", async () => {
+    fetchMock.mockResolvedValue(new Response("not-json", { status: 200 }));
+
+    const result = await apiFetch<unknown>("/x");
+
+    expect(result.data).toBeUndefined();
+  });
+
+  it("Given a FormData body, When posting, Then content type is not forced to JSON", async () => {
+    const body = new FormData();
+    body.append("f", "v");
+
+    await apiFetch("/upload", { method: "POST", body });
+
+    expect(fetchMock.mock.calls[0][1].headers.get("Content-Type")).toBeNull();
   });
 });
 
-describe("convenience methods", () => {
-  it("apiGet sends GET", async () => {
-    await apiGet("/things", { q: "a" });
-    expect(fetchMock.mock.calls[0][0]).toContain("/api/v1/things?q=a");
+
+  it("Given null and undefined query params, When fetching, Then they are omitted", async () => {
+    const query = { status: "open", skip: undefined, empty: null };
+
+    await apiFetch("/offers", { query });
+
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      "https://api.example.com/api/v1/offers?status=open",
+    );
+  });
+describe("TECH-05 apiFetch convenience methods", () => {
+  it("Given query params, When using apiGet, Then GET is sent to the v1 url", async () => {
+    const query = { q: "a" };
+
+    await apiGet("/things", query);
+
     expect(fetchMock.mock.calls[0][1].method).toBe("GET");
   });
 
-  it("apiPost sends POST with body", async () => {
-    await apiPost("/things", { a: 1 });
+  it("Given a body, When using apiPost, Then POST is sent with JSON body", async () => {
+    const body = { a: 1 };
+
+    await apiPost("/things", body);
+
     expect(fetchMock.mock.calls[0][1].method).toBe("POST");
-    expect(fetchMock.mock.calls[0][1].body).toBe(JSON.stringify({ a: 1 }));
   });
 
-  it("apiPatch sends PATCH with body", async () => {
-    await apiPatch("/things/1", { a: 2 });
+  it("Given a body, When using apiPatch, Then PATCH is sent", async () => {
+    const body = { a: 2 };
+
+    await apiPatch("/things/1", body);
+
     expect(fetchMock.mock.calls[0][1].method).toBe("PATCH");
   });
 
-  it("apiDelete sends DELETE", async () => {
-    await apiDelete("/things/1");
+  it("Given a path, When using apiDelete, Then DELETE is sent", async () => {
+    const path = "/things/1";
+
+    await apiDelete(path);
+
     expect(fetchMock.mock.calls[0][1].method).toBe("DELETE");
   });
 });

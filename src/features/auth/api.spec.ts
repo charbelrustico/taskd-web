@@ -245,13 +245,17 @@ describe("US-03 registerAccount", () => {
         }),
       ),
     );
+
     const result = await registerAccount(registration);
+
     expect(result).toMatchObject({ ok: false, code: "EMAIL_ALREADY_USED" });
   });
 
   it("Given a network failure, When registering, Then NETWORK_ERROR is returned", async () => {
     apiFetchMock.mockRejectedValue(new Error("offline"));
+
     const result = await registerAccount(registration);
+
     expect(result).toMatchObject({ ok: false, code: "NETWORK_ERROR" });
   });
 });

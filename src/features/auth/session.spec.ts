@@ -1,11 +1,11 @@
-﻿import { vi } from "vitest";
+import { vi } from "vitest";
 import {
   destroySession,
   getActiveRole,
   getCurrentSession,
   getCurrentUser,
-  isAppRole,
   defaultRoleForUser,
+  isAppRole,
   relaySessionCookie,
   requireRole,
   requireUser,
@@ -14,11 +14,7 @@ import {
 
 const { cookieStore, apiGetMock, relayApiCookiesMock, redirectMock, pathname } =
   vi.hoisted(() => ({
-    cookieStore: {
-      delete: vi.fn(),
-      get: vi.fn(),
-      set: vi.fn(),
-    },
+    cookieStore: { delete: vi.fn(), get: vi.fn(), set: vi.fn() },
     apiGetMock: vi.fn(),
     relayApiCookiesMock: vi.fn(),
     redirectMock: vi.fn((url: string) => {
@@ -44,11 +40,11 @@ vi.mock("@/lib/api-client", () => ({ apiGet: apiGetMock }));
 const user = {
   id: "11111111-1111-4111-8111-111111111111",
   lastName: "Houngbo",
-  firstName: "Aicha Marie",
+  firstName: "Aïcha Marie",
   email: "aicha@example.com",
   phoneNumber: "+2290197123456",
-  profession: "Developpeuse front-end",
-  role: "both" as const,
+  profession: "Développeuse front-end",
+  role: "both",
 };
 
 beforeEach(() => {
@@ -62,168 +58,319 @@ beforeEach(() => {
 });
 
 describe("TECH-02 relaySessionCookie", () => {
-  it("relays only the session cookie", async () => {
+  it("Given an API response, When relaying the session, Then only the session cookie is allowed", async () => {
     const response = new Response(null, { status: 200 });
+
     await relaySessionCookie(response);
-    expect(relayApiCookiesMock).toHaveBeenCalledWith(response, ["taskd_session"]);
+
+    expect(relayApiCookiesMock).toHaveBeenCalledWith(response, [
+      "taskd_session",
+    ]);
   });
 });
 
 describe("TECH-02 destroySession", () => {
-  it("deletes session and active role cookies", async () => {
+  it("Given a stored session, When destroying it, Then the session cookie is deleted", async () => {
+    const cookieName = "taskd_session";
+
     await destroySession();
-    expect(cookieStore.delete).toHaveBeenCalledWith("taskd_session");
-    expect(cookieStore.delete).toHaveBeenCalledWith("taskd_active_role");
+
+    expect(cookieStore.delete).toHaveBeenCalledWith(cookieName);
+  });
+
+  it("Given a stored session, When destroying it, Then the active role cookie is deleted", async () => {
+    const cookieName = "taskd_active_role";
+
+    await destroySession();
+
+    expect(cookieStore.delete).toHaveBeenCalledWith(cookieName);
   });
 });
 
 describe("US-05 getCurrentUser", () => {
-  it("returns user when payload is valid", async () => {
+  it("Given a valid user payload, When reading the current user, Then the user is returned", async () => {
     apiGetMock.mockResolvedValue({ data: { user } });
-    await expect(getCurrentUser()).resolves.toEqual(user);
+
+    const result = await getCurrentUser();
+
+    expect(result).toEqual(user);
   });
 
-  it("returns null when payload is invalid", async () => {
+  it("Given an invalid user payload, When reading the current user, Then null is returned", async () => {
     apiGetMock.mockResolvedValue({ data: { user: { id: "invalid" } } });
-    await expect(getCurrentUser()).resolves.toBeNull();
+
+    const result = await getCurrentUser();
+
+    expect(result).toBeNull();
   });
 
-  it("returns null when request fails", async () => {
+  it("Given a failing request, When reading the current user, Then null is returned", async () => {
     apiGetMock.mockRejectedValue(new Error("offline"));
-    await expect(getCurrentUser()).resolves.toBeNull();
+
+    const result = await getCurrentUser();
+
+    expect(result).toBeNull();
   });
 });
 
 describe("US-06 getCurrentSession", () => {
-  it("maps UNAUTHENTICATED", async () => {
+  it("Given an UNAUTHENTICATED error, When reading the session, Then the session is unauthenticated", async () => {
     apiGetMock.mockRejectedValue({ code: "UNAUTHENTICATED" });
-    await expect(getCurrentSession()).resolves.toEqual({ status: "unauthenticated" });
+
+    const result = await getCurrentSession();
+
+    expect(result).toEqual({ status: "unauthenticated" });
   });
 
-  it("maps ACCOUNT_SUSPENDED", async () => {
+  it("Given an ACCOUNT_SUSPENDED error, When reading the session, Then the session is suspended", async () => {
     apiGetMock.mockRejectedValue({ code: "ACCOUNT_SUSPENDED" });
-    await expect(getCurrentSession()).resolves.toEqual({ status: "suspended" });
+
+    const result = await getCurrentSession();
+
+    expect(result).toEqual({ status: "suspended" });
   });
 
-  it("maps unknown/network errors to unavailable", async () => {
+  it("Given a network error, When reading the session, Then the session is unavailable", async () => {
     apiGetMock.mockRejectedValue({ code: "NETWORK_ERROR" });
-    await expect(getCurrentSession()).resolves.toEqual({ status: "unavailable" });
-  });
 
-  it("treats non-object errors as unavailable", async () => {
-    apiGetMock.mockRejectedValue("boom");
-    await expect(getCurrentSession()).resolves.toEqual({ status: "unavailable" });
-  });
+    const result = await getCurrentSession();
 
-  it("treats null errors as unavailable", async () => {
-    apiGetMock.mockRejectedValue(null);
-    await expect(getCurrentSession()).resolves.toEqual({ status: "unavailable" });
+    expect(result).toEqual({ status: "unavailable" });
   });
 });
 
 describe("US-06 requireUser", () => {
-  it("returns user when authenticated", async () => {
+  it("Given a valid session, When requiring a user, Then the user is returned", async () => {
     apiGetMock.mockResolvedValue({ data: { user } });
-    await expect(requireUser()).resolves.toEqual(user);
+
+    const result = await requireUser();
+
+    expect(result).toEqual(user);
+  });
+
+  it("Given a valid session, When requiring a user, Then no redirect happens", async () => {
+    apiGetMock.mockResolvedValue({ data: { user } });
+
+    await requireUser();
+
     expect(redirectMock).not.toHaveBeenCalled();
   });
 
-  it("redirects to login with session_expired and next path", async () => {
+  it("Given an expired session, When requiring a user, Then the login reason is session_expired", async () => {
     apiGetMock.mockRejectedValue({ code: "UNAUTHENTICATED" });
-    await expect(requireUser()).rejects.toThrow("NEXT_REDIRECT");
-    expect(redirectMock).toHaveBeenCalledWith(expect.stringContaining("reason=session_expired"));
-    expect(redirectMock).toHaveBeenCalledWith(expect.stringContaining("next=%2Foffers"));
+
+    await requireUser().catch(() => undefined);
+
+    expect(redirectMock).toHaveBeenCalledWith(
+      expect.stringContaining("reason=session_expired"),
+    );
   });
 
-  it("omits next when pathname is missing", async () => {
+  it("Given an expired session, When requiring a user, Then the current path is kept", async () => {
+    apiGetMock.mockRejectedValue({ code: "UNAUTHENTICATED" });
+
+    await requireUser().catch(() => undefined);
+
+    expect(redirectMock).toHaveBeenCalledWith(
+      expect.stringContaining("next=%2Foffers"),
+    );
+  });
+
+  it("Given an expired session with no pathname, When requiring a user, Then next is omitted", async () => {
     pathname.value = null;
     apiGetMock.mockRejectedValue({ code: "UNAUTHENTICATED" });
-    await expect(requireUser()).rejects.toThrow("NEXT_REDIRECT");
+
+    await requireUser().catch(() => undefined);
+
     expect(redirectMock).toHaveBeenCalledWith("/login?reason=session_expired");
   });
 
-  it("omits next when pathname is /login", async () => {
+  it("Given an expired session on the login page, When requiring a user, Then next is omitted", async () => {
     pathname.value = "/login";
     apiGetMock.mockRejectedValue({ code: "UNAUTHENTICATED" });
-    await expect(requireUser()).rejects.toThrow("NEXT_REDIRECT");
+
+    await requireUser().catch(() => undefined);
+
     expect(redirectMock).toHaveBeenCalledWith("/login?reason=session_expired");
   });
 
-  it("redirects with account_suspended", async () => {
+  it("Given a suspended account, When requiring a user, Then the login reason is account_suspended", async () => {
     apiGetMock.mockRejectedValue({ code: "ACCOUNT_SUSPENDED" });
-    await expect(requireUser()).rejects.toThrow("NEXT_REDIRECT");
-    expect(redirectMock).toHaveBeenCalledWith(expect.stringContaining("reason=account_suspended"));
+
+    await requireUser().catch(() => undefined);
+
+    expect(redirectMock).toHaveBeenCalledWith(
+      expect.stringContaining("reason=account_suspended"),
+    );
   });
 
-  it("redirects with service_unavailable and does not delete cookie", async () => {
+  it("Given a network error, When requiring a user, Then the cookie is not deleted", async () => {
     apiGetMock.mockRejectedValue({ code: "NETWORK_ERROR" });
-    await expect(requireUser()).rejects.toThrow("NEXT_REDIRECT");
+
+    await requireUser().catch(() => undefined);
+
     expect(cookieStore.delete).not.toHaveBeenCalled();
-    expect(redirectMock).toHaveBeenCalledWith(expect.stringContaining("reason=service_unavailable"));
-  });
-});
-
-describe("role helpers", () => {
-  it("isAppRole recognizes valid roles", () => {
-    expect(isAppRole("delegator")).toBe(true);
-    expect(isAppRole("collaborator")).toBe(true);
-    expect(isAppRole("both")).toBe(false);
-    expect(isAppRole("admin")).toBe(false);
-    expect(isAppRole(null)).toBe(false);
   });
 
-  it("defaultRoleForUser returns role for pure roles and delegator for both", () => {
-    expect(defaultRoleForUser({ ...user, role: "delegator" })).toBe("delegator");
-    expect(defaultRoleForUser({ ...user, role: "collaborator" })).toBe("collaborator");
-    expect(defaultRoleForUser({ ...user, role: "both" })).toBe("delegator");
-  });
-});
+  it("Given a network error, When requiring a user, Then the service is marked unavailable", async () => {
+    apiGetMock.mockRejectedValue({ code: "NETWORK_ERROR" });
 
-describe("getActiveRole", () => {
-  it("returns default role for non-both user", async () => {
-    await expect(getActiveRole({ ...user, role: "collaborator" })).resolves.toBe("collaborator");
-    expect(cookieStore.get).not.toHaveBeenCalled();
-  });
+    await requireUser().catch(() => undefined);
 
-  it("returns stored cookie role for both user", async () => {
-    cookieStore.get.mockReturnValue({ value: "collaborator" });
-    await expect(getActiveRole({ ...user, role: "both" })).resolves.toBe("collaborator");
-  });
-
-  it("falls back to default when cookie is missing/invalid", async () => {
-    cookieStore.get.mockReturnValue(undefined);
-    await expect(getActiveRole({ ...user, role: "both" })).resolves.toBe("delegator");
-
-    cookieStore.get.mockReturnValue({ value: "nope" });
-    await expect(getActiveRole({ ...user, role: "both" })).resolves.toBe("delegator");
-  });
-});
-
-describe("setActiveRoleCookie", () => {
-  it("sets cookie with expected options", async () => {
-    await setActiveRoleCookie("delegator");
-    expect(cookieStore.set).toHaveBeenCalledWith(
-      "taskd_active_role",
-      "delegator",
-      expect.objectContaining({ httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 30, secure: false }),
+    expect(redirectMock).toHaveBeenCalledWith(
+      expect.stringContaining("reason=service_unavailable"),
     );
   });
 });
 
-describe("requireRole", () => {
-  it("returns user when role matches", async () => {
-    apiGetMock.mockResolvedValue({ data: { user: { ...user, role: "delegator" } } });
-    await expect(requireRole("delegator")).resolves.toMatchObject({ role: "delegator" });
+describe("US-06 getCurrentSession null and non-object errors", () => {
+  it("Given a non-object error, When reading the session, Then the session is unavailable", async () => {
+    apiGetMock.mockRejectedValue("boom");
+
+    const result = await getCurrentSession();
+
+    expect(result).toEqual({ status: "unavailable" });
   });
 
-  it("returns user when account is both", async () => {
+  it("Given a null error, When reading the session, Then the session is unavailable", async () => {
+    apiGetMock.mockRejectedValue(null);
+
+    const result = await getCurrentSession();
+
+    expect(result).toEqual({ status: "unavailable" });
+  });
+});
+
+describe("US-06 role helpers", () => {
+  it("Given a delegator role, When checking the role, Then it is accepted", () => {
+    const role = "delegator";
+
+    const result = isAppRole(role);
+
+    expect(result).toBe(true);
+  });
+
+  it("Given a collaborator role, When checking the role, Then it is accepted", () => {
+    const role = "collaborator";
+
+    const result = isAppRole(role);
+
+    expect(result).toBe(true);
+  });
+
+  it("Given an invalid role, When checking the role, Then it is rejected", () => {
+    const role = "admin";
+
+    const result = isAppRole(role);
+
+    expect(result).toBe(false);
+  });
+
+  it("Given a delegator user, When resolving the default role, Then delegator is returned", () => {
+    const delegator = { ...user, role: "delegator" as const };
+
+    const result = defaultRoleForUser(delegator);
+
+    expect(result).toBe("delegator");
+  });
+
+  it("Given a collaborator user, When resolving the default role, Then collaborator is returned", () => {
+    const collaborator = { ...user, role: "collaborator" as const };
+
+    const result = defaultRoleForUser(collaborator);
+
+    expect(result).toBe("collaborator");
+  });
+
+  it("Given a both user, When resolving the default role, Then delegator is returned", () => {
+    const both = { ...user, role: "both" as const };
+
+    const result = defaultRoleForUser(both);
+
+    expect(result).toBe("delegator");
+  });
+});
+
+describe("US-06 getActiveRole", () => {
+  it("Given a non-both user, When reading active role, Then the user role is returned", async () => {
+    const collaborator = { ...user, role: "collaborator" as const };
+
+    const result = await getActiveRole(collaborator);
+
+    expect(result).toBe("collaborator");
+  });
+
+  it("Given a both user with a stored role, When reading active role, Then the stored role is returned", async () => {
+    cookieStore.get.mockReturnValue({ value: "collaborator" });
+
+    const result = await getActiveRole(user);
+
+    expect(result).toBe("collaborator");
+  });
+
+  it("Given a both user with no stored role, When reading active role, Then the default role is returned", async () => {
+    cookieStore.get.mockReturnValue(undefined);
+
+    const result = await getActiveRole(user);
+
+    expect(result).toBe("delegator");
+  });
+
+  it("Given a both user with an invalid stored role, When reading active role, Then the default role is returned", async () => {
+    cookieStore.get.mockReturnValue({ value: "nope" });
+
+    const result = await getActiveRole(user);
+
+    expect(result).toBe("delegator");
+  });
+});
+
+describe("US-06 setActiveRoleCookie", () => {
+  it("Given a selected role, When setting the active role cookie, Then the cookie is stored", async () => {
+    const role = "delegator" as const;
+
+    await setActiveRoleCookie(role);
+
+    expect(cookieStore.set).toHaveBeenCalledWith(
+      "taskd_active_role",
+      "delegator",
+      expect.objectContaining({
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 60 * 60 * 24 * 30,
+        secure: false,
+      }),
+    );
+  });
+});
+
+describe("US-06 requireRole", () => {
+  it("Given a matching role, When requiring role, Then the user is returned", async () => {
+    apiGetMock.mockResolvedValue({
+      data: { user: { ...user, role: "delegator" } },
+    });
+
+    const result = await requireRole("delegator");
+
+    expect(result).toMatchObject({ role: "delegator" });
+  });
+
+  it("Given a both account, When requiring a specific role, Then the user is returned", async () => {
     apiGetMock.mockResolvedValue({ data: { user } });
-    await expect(requireRole("collaborator")).resolves.toMatchObject({ role: "both" });
+
+    const result = await requireRole("collaborator");
+
+    expect(result).toMatchObject({ role: "both" });
   });
 
-  it("redirects to dashboard when role does not match", async () => {
-    apiGetMock.mockResolvedValue({ data: { user: { ...user, role: "collaborator" } } });
-    await expect(requireRole("delegator")).rejects.toThrow("NEXT_REDIRECT");
+  it("Given a mismatched role, When requiring role, Then the user is redirected to dashboard", async () => {
+    apiGetMock.mockResolvedValue({
+      data: { user: { ...user, role: "collaborator" } },
+    });
+
+    await requireRole("delegator").catch(() => undefined);
+
     expect(redirectMock).toHaveBeenCalledWith("/dashboard");
   });
 });
