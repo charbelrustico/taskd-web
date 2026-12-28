@@ -44,7 +44,7 @@ const user = {
   email: "aicha@example.com",
   phoneNumber: "+2290197123456",
   profession: "Développeuse front-end",
-  role: "both",
+  role: "both" as const,
 };
 
 beforeEach(() => {
